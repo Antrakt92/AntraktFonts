@@ -38,9 +38,9 @@ project's Files tab or use the CurseForge app for that game client.
 
 For a manual install:
 
-1. Download the Retail or Forever ZIP from the
-   [GitHub release](https://github.com/Antrakt92/AntraktFonts/releases/latest)
-   or the CurseForge Files tab.
+1. Download the ZIP for your client from the CurseForge Files tab or GitHub.
+   On GitHub, use the [latest Retail release](https://github.com/Antrakt92/AntraktFonts/releases/latest)
+   or [WoW Forever 1.0.2](https://github.com/Antrakt92/AntraktFonts/releases/download/v1.0.2/AntraktFonts-1.0.2-forever.zip).
 2. Extract its `AntraktFonts` folder into that client's `Interface/AddOns` folder.
 3. Keep **Antrakt Fonts** enabled in the game's AddOns list, then choose a font
    in your addon's settings.

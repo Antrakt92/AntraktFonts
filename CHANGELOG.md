@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3 - 02-Dec-2026 — Retail 12.1.7 compatibility
+
+- Update Antrakt Fonts and the integration example for World of Warcraft: Midnight 12.1.7.
+
 ## 1.0.2 - 17-Nov-2026 — Retail and Forever packages
 
 - Update the Forever name in the in-game AddOns list.

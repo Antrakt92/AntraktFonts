@@ -124,7 +124,7 @@ class PackageTests(unittest.TestCase):
             "## Interface: 999999",
             "## Version: 1.2.3",
             "## X-AntraktFonts-Flavor: forever",
-            "## interface: 120105",
+            "## interface: 120107",
             "## SavedVariables: SharedFontDB",
             "## SavedVariablesPerCharacter: SharedFontCharacterDB",
             "## Dependencies: StatsPro",

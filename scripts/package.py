@@ -17,7 +17,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 FLAVORS = {
-    "retail": ("AntraktFonts.toc", "120105"),
+    "retail": ("AntraktFonts.toc", "120107"),
     "forever": ("AntraktFonts_Forever.toc", "16001"),
 }
 
