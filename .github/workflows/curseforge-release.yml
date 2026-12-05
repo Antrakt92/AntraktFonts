@@ -23,6 +23,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: Antrakt92/LootRollsPlus/.github/actions/curseforge-publish@701f73ecf00f37f1c8fa3053ff1142af245b5a99
+      - uses: Antrakt92/LootRollsPlus/.github/actions/curseforge-publish@68dff35d3db18be88429c9b8150b3c9b8c333e85
         with:
           curseforge-token: ${{ secrets.CF_API_KEY }}
