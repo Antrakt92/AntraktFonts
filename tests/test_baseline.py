@@ -10,9 +10,17 @@ from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "baseline"
-SPEC = importlib.util.spec_from_file_location("build_baseline", ROOT / "tools/build_baseline.py")
-BUILDER = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(BUILDER)
+
+
+def load_tool(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "tools" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+BUILDER = load_tool("build_baseline")
+VERIFY = load_tool("check_baseline").verify
 
 
 class BaselineTests(unittest.TestCase):
@@ -30,8 +38,19 @@ class BaselineTests(unittest.TestCase):
     def test_two_rebuilds_match_generated_font_and_receipt(self):
         self.assertEqual(self.first, self.second)
         self.assertEqual(self.receipt, self.second_receipt)
-        self.assertEqual(self.first, (BASE / "AntraktUISans.ttf").read_bytes())
-        self.assertEqual(self.receipt, json.loads((BASE / "build.json").read_text()))
+        VERIFY(self.first, self.receipt, BASE)
+
+    def test_receipt_allows_only_the_compressed_size_to_differ(self):
+        compressed_size = self.receipt["fontOnlyZipBytes"]
+        VERIFY(self.first, {**self.receipt, "fontOnlyZipBytes": compressed_size + 1}, BASE)
+        for change in ({"glyphs": self.receipt["glyphs"] + 1}, {"fsType": False}):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "invariant fields"):
+                VERIFY(self.first, {**self.receipt, **change}, BASE)
+        with self.assertRaisesRegex(ValueError, "committed generated asset"):
+            VERIFY(self.first + b"\x00", self.receipt, BASE)
+        for size in (None, True, 0, "1910655"):
+            with self.subTest(size=size), self.assertRaisesRegex(ValueError, "compressed-size measurement"):
+                VERIFY(self.first, {**self.receipt, "fontOnlyZipBytes": size}, BASE)
 
     def test_pinned_sources_and_licenses(self):
         manifest = BUILDER.source_manifest()

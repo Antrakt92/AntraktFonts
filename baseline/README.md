@@ -11,7 +11,7 @@ Build with the exact dependency in `../requirements-build.txt` already available
 ```text
 python tools/build_baseline.py --output baseline/AntraktUISans.ttf --receipt baseline/build.json
 python -m unittest discover -s tests -p test_baseline.py -v
-python tools/build_baseline.py --check
+python tools/check_baseline.py
 ```
 
 The script reads only pinned local sources, verifies every source/license hash,
@@ -22,6 +22,13 @@ of current UI translations. It fixes timestamps and records the recipe digest
 in the renamed font. Both independent test rebuilds must equal the checked asset.
 The new font family's own revision is 1.000 in both name ID 5 and head.fontRevision;
 it is independent of consumer/provider release versions and upstream revisions.
+
+The portable check requires the exact TTF and every invariant field of
+`build.json`. Its `fontOnlyZipBytes` field is an informational deflate
+measurement and can vary with Python's zlib backend. The historical strict check
+`python tools/build_baseline.py --check` also compares that measured size. Use it
+to reproduce the complete receipt with the Python build reporting
+`zlib.ZLIB_RUNTIME_VERSION == "1.3.1.zlib-ng"`.
 
 ## Coverage and remaining acceptance
 
