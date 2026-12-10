@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 - 10-Dec-2026 — Japanese font recommendations and punctuation coverage
+
+- Correct Japanese recommendations for Source Han Sans TW and Source Han Serif TW so pickers can avoid missing kanji in Japanese UI text.
+- Add middle dot and ellipsis coverage to the shared catalog so addons can use readable replacements and keep the selected font.
+
 ## 1.0.3 - 02-Dec-2026 — Retail 12.1.7 compatibility
 
 - Update Antrakt Fonts and the integration example for World of Warcraft: Midnight 12.1.7.
