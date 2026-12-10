@@ -18,6 +18,7 @@ UI_PUNCTUATION = ("U+00B7", "U+2026")
 LEGACY_ADDONS = ("StatsPro", "DoYouNeedIt")
 BASELINE_ID = "antrakt-ui-sans"
 BASELINE_FILENAME = "AntraktUISans.ttf"
+FONT_FILENAME = re.compile(r"[A-Za-z0-9_.-]{1,124}\.(?:ttf|otf)")
 MESSAGE_KEYS = {
     "title", "missing", "ready", "settingsMissing", "selectedMissing", "disabled", "notLoaded",
     "incompatible", "assetUnavailable", "details", "gotIt", "copyLink",
@@ -38,8 +39,20 @@ def read_bytes(path: str) -> bytes:
     return (ROOT / path).read_bytes()
 
 
+def decode_metadata(data: bytes, path: str) -> dict:
+    def unique_keys(pairs: list[tuple[str, object]]) -> dict:
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"Duplicate JSON key in {path}: {key!r}")
+            result[key] = value
+        return result
+
+    return json.loads(data.decode("utf-8"), object_pairs_hook=unique_keys)
+
+
 def read_json(path: str) -> dict:
-    return json.loads(read_bytes(path).decode("utf-8"))
+    return decode_metadata(read_bytes(path), path)
 
 
 def clean_text(value: object, maximum: int = 1024) -> bool:
@@ -67,7 +80,8 @@ def apply_ui_coverage(records: list[dict], coverage: object, identities: set[str
     punctuation = {key: coverage_ids(missing[key], identities, key) for key in UI_PUNCTUATION}
     for record in records:
         identity = record["id"]
-        record["japanese"] = record["japanese"] and identity not in japanese
+        record["kana"] = record["japanese"]
+        record["japanese"] = record["kana"] and identity not in japanese
         record["punctuation"] = {key: identity not in excluded for key, excluded in punctuation.items()}
 
 
@@ -77,7 +91,7 @@ def build_contract(read_source: Callable[[str], bytes] | None = None) -> dict:
     def metadata(path: str) -> dict:
         if read_source is None:
             return read_json(path)
-        return json.loads(read(path).decode("utf-8"))
+        return decode_metadata(read(path), path)
 
     source = metadata("catalog/fonts.json")
     receipt = metadata("catalog/import-receipt.json")
@@ -91,7 +105,7 @@ def build_contract(read_source: Callable[[str], bytes] | None = None) -> dict:
     retired = source["retiredFonts"]
     if not isinstance(retired, dict):
         raise ValueError("Invalid retired font map")
-    records, identities, filenames, names = [], set(), set(), set()
+    records, identities, filenames, names = [], set(), {}, set()
     for font in source["fonts"]:
         identity = font["id"]
         filename = font["path"].removeprefix("fonts/")
@@ -99,7 +113,7 @@ def build_contract(read_source: Callable[[str], bytes] | None = None) -> dict:
             raise ValueError("Invalid stable font ID")
         if identity == BASELINE_ID:
             raise ValueError(f"Reserved baseline font ID: {identity}")
-        if len(filename) > 128 or not re.fullmatch(r"[A-Za-z0-9_.-]+\.(ttf|otf)", filename) or font["path"] != "fonts/" + filename:
+        if not FONT_FILENAME.fullmatch(filename) or font["path"] != "fonts/" + filename:
             raise ValueError("Invalid font file path")
         if filename.lower() == BASELINE_FILENAME.lower():
             raise ValueError(f"Reserved baseline font filename: {filename}")
@@ -108,7 +122,7 @@ def build_contract(read_source: Callable[[str], bytes] | None = None) -> dict:
         if identity in identities or filename.lower() in filenames or font["name"] in names:
             raise ValueError("Duplicate font identity, file or name")
         identities.add(identity)
-        filenames.add(filename.lower())
+        filenames[filename.lower()] = filename
         names.add(font["name"])
         for key in ("sha256", "licenseSha256"):
             if not re.fullmatch(r"[A-F0-9]{64}", font[key]):
@@ -144,14 +158,27 @@ def build_contract(read_source: Callable[[str], bytes] | None = None) -> dict:
             if not isinstance(locales, list) or not locales or len(set(locales)) != len(locales) or not set(locales) <= WESTERN_LOCALES:
                 raise ValueError("Invalid Latin locale coverage")
             record["latinLocales"] = {locale: True for locale in locales}
-        aliases = [filename] + sorted(old for old, target in retired.items() if target == filename)
-        record["aliases"] = ["Interface\\AddOns\\" + addon + "\\fonts\\" + old for addon in LEGACY_ADDONS for old in aliases]
         records.append(record)
+    retired_paths = {}
+    seen_paths = set(filenames) | {BASELINE_FILENAME.lower()}
+    aliases_by_file = {}
+    for old, target in retired.items():
+        if not FONT_FILENAME.fullmatch(old):
+            raise ValueError(f"Invalid retired font filename: {old}")
+        old_key = old.lower()
+        if old_key in seen_paths:
+            raise ValueError(f"Conflicting retired font filename: {old}")
+        if not isinstance(target, str) or target.lower() not in filenames:
+            raise ValueError(f"Unknown retired font target: {old}")
+        seen_paths.add(old_key)
+        canonical_target = filenames[target.lower()]
+        retired_paths[old] = canonical_target
+        aliases_by_file.setdefault(canonical_target, []).append(old)
+    for record in records:
+        filename = record["file"]
+        aliases = [filename] + sorted(aliases_by_file.get(filename, ()))
+        record["aliases"] = ["Interface\\AddOns\\" + addon + "\\fonts\\" + old for addon in LEGACY_ADDONS for old in aliases]
     apply_ui_coverage(records, metadata("catalog/ui-coverage.json"), identities)
-    if any(target.lower() not in filenames for target in retired.values()):
-        raise ValueError("Retired font target is not in the catalogue")
-    if any(not re.fullmatch(r"[A-Za-z0-9_.-]+\.(ttf|otf)", filename) for filename in retired):
-        raise ValueError("Invalid retired filename")
     message_source = metadata("catalog/messages.json")
     if message_source["campaign"] != "shared-fonts-move-v1":
         raise ValueError("Unexpected font-transition campaign")
@@ -187,11 +214,12 @@ def build_contract(read_source: Callable[[str], bytes] | None = None) -> dict:
     contract = {
         "formatMajor": 1,
         "fonts": records,
-        "retiredFonts": retired,
+        "retiredFonts": retired_paths,
         "baseline": {
             "id": BASELINE_ID, "name": baseline["family"],
             "file": BASELINE_FILENAME, "sha256": baseline["sha256"],
             **{key: True for key in GLYPH_FIELDS},
+            "kana": True,
         },
         "campaign": message_source["campaign"],
         "messages": messages,

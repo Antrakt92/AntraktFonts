@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "catalogRevision": "0d53c20f07525509db11aa785bc0acf75ab5e190ff6128f78916846f2f4bda13",
+  "catalogRevision": "de767f8b48e798c39d150a75e3cf1ac66e88fc451bd276667d63bcd9bf5b0158",
   "modules": {
-    "AntraktFontCatalog.lua": "b1b9f645ac01b2e1aa2cba20a0635e6321f0f20d5c4998b5c6593d7498aab523",
+    "AntraktFontCatalog.lua": "e33d7bf6710192dec3396c9f7b5fedb2d1ecb0815cbe5d9c01372ba88b3647bf",
     "AntraktFontNotice.lua": "16f46d29c8476c25ceccb39a71e7de655f45f40e55b2a04bb5b0903692b5b6ff"
   },
   "baseline": {
@@ -15,6 +15,7 @@
     "hans": true,
     "hant": true,
     "hangul": true,
-    "japanese": true
+    "japanese": true,
+    "kana": true
   }
 }

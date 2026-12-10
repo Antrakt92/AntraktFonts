@@ -31,7 +31,8 @@ generation works before marketplace projects exist; no invented project IDs.
 Run `python tools/generate.py`, or `python tools/generate.py --check` for a
 read-only exact-output check. The generator needs only Python's standard library
 and checked local inputs. It does not rebuild the baseline or consult a sibling
-checkout. Its outputs and source catalogue snapshots are committed together.
+checkout. Metadata objects must use unique JSON keys. Commit the generated
+outputs together with their source catalogue snapshots.
 
 ## Provider API
 
@@ -56,10 +57,11 @@ matching requires a complete normalized path, never a basename or a same-name
 third-party LSM entry. Hashes are build/package evidence, not a Lua claim that
 the game has hashed or successfully applied a file.
 
-`japanese` requires the tested hiragana, katakana and common Japanese UI
-characters, including kanji such as 内, 応 and 録. It gives a coverage signal for
-Japanese UI copy. Test your own strings and regional glyph forms when selecting
-a face.
+The optional boolean `kana` reports coverage of the tested ordinary hiragana
+and katakana ranges. Older catalogues can omit it. `japanese` also requires the
+common Japanese UI characters tested by the project, including kanji such as
+内, 応 and 録. Use `japanese` when recommending a face for Japanese UI copy, and
+check your own strings and regional glyph forms when selecting a face.
 
 The optional `punctuation` map records booleans for `"U+00B7"` (middle dot)
 and `"U+2026"` (ellipsis). A `false` means the file lacks that glyph. An absent

@@ -4,6 +4,7 @@ import copy
 import importlib.util
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import unittest
@@ -59,6 +60,30 @@ class CatalogTests(unittest.TestCase):
         for name, digest in exported["modules"].items():
             self.assertEqual(GENERATOR.sha((ROOT / "consumer" / name).read_bytes()), digest)
         self.assertEqual(exported["catalogRevision"], self.contract["catalogRevision"])
+
+    def test_metadata_rejects_duplicate_keys_before_receipt_validation(self):
+        source = GENERATOR.read_bytes("catalog/fonts.json")
+        ambiguous = source.replace(b'"schemaVersion": 1,', b'"schemaVersion": 0, "schemaVersion": 1,', 1)
+        coverage = GENERATOR.read_bytes("catalog/ui-coverage.json")
+        ambiguous_coverage = coverage.replace(b'"U+2026":', b'"U+2026": [], "U+2026":', 1)
+        read_bytes = GENERATOR.read_bytes
+        for path, original, changed, key in (
+            ("catalog/fonts.json", source, ambiguous, "schemaVersion"),
+            ("catalog/ui-coverage.json", coverage, ambiguous_coverage, "U+2026"),
+        ):
+            self.assertNotEqual(changed, original)
+            self.assertEqual(json.loads(changed), json.loads(original))
+
+            def read_fixture(filename):
+                return changed if filename == path else read_bytes(filename)
+
+            message = re.escape(f"Duplicate JSON key in {path}: {key!r}")
+            with self.subTest(path=path, reader="snapshot"), self.assertRaisesRegex(ValueError, message):
+                GENERATOR.build_contract(read_fixture)
+            with (self.subTest(path=path, reader="default"),
+                  patch.object(GENERATOR, "read_bytes", side_effect=read_fixture),
+                  self.assertRaisesRegex(ValueError, message)):
+                GENERATOR.build_contract()
 
     def test_collection_cannot_reuse_the_baseline_id(self):
         source = copy.deepcopy(self.source)
@@ -125,6 +150,36 @@ class CatalogTests(unittest.TestCase):
         self.assertNotIn("hack-regular.ttf", aliases)
         self.assertEqual(len(aliases), 96)
 
+    def test_retired_paths_are_unambiguous_and_map_to_canonical_targets(self):
+        source = copy.deepcopy(self.source)
+        receipt = GENERATOR.read_json("catalog/import-receipt.json")
+
+        def build(retired):
+            source["retiredFonts"] = retired
+            reviewed = {**source, "fonts": [{key: value for key, value in font.items() if key != "id"}
+                                             for font in source["fonts"]]}
+            receipt["canonicalManifestSha256WithoutAddedIds"] = GENERATOR.sha(GENERATOR.canonical(reviewed))
+            fixtures = {"catalog/fonts.json": GENERATOR.canonical(source),
+                        "catalog/import-receipt.json": GENERATOR.canonical(receipt)}
+            return GENERATOR.build_contract(lambda path: fixtures[path] if path in fixtures else GENERATOR.read_bytes(path))
+
+        catalog = build({"FiraMono-Regular.ttf": "hAcK-Regular.ttf"})
+        self.assertEqual(catalog["retiredFonts"], {"FiraMono-Regular.ttf": "Hack-Regular.ttf"})
+        hack = next(font for font in catalog["fonts"] if font["id"] == "hack")
+        for addon in ("StatsPro", "DoYouNeedIt"):
+            self.assertIn(f"Interface\\AddOns\\{addon}\\fonts\\FiraMono-Regular.ttf", hack["aliases"])
+
+        for retired in (
+            {"dEjAvUsAnS.ttf": "Hack-Regular.ttf"},
+            {"antraktuisans.ttf": "Hack-Regular.ttf"},
+            {"old.ttf": "Hack-Regular.ttf", "Old.ttf": "DejaVuSans.ttf"},
+            {"old.ttf": "missing.ttf"},
+            {"old.ttf": []},
+            {("a" * 126) + ".ttf": "Hack-Regular.ttf"},
+        ):
+            with self.subTest(retired=retired), self.assertRaisesRegex(ValueError, "retired font"):
+                build(retired)
+
     def test_real_binary_glyph_flags_retain_original_language_contract(self):
         required = {field: set() for field in GENERATOR.GLYPH_FIELDS}
         required["latin"].update(range(32, 127))
@@ -149,21 +204,24 @@ class CatalogTests(unittest.TestCase):
                     self.assertEqual(needed <= codes, locale in font["latinLocales"], (font["name"], locale))
 
     def test_ui_coverage_matches_font_cmaps(self):
-        japanese = (
-            set(range(0x3041, 0x3094)) | set(range(0x30A1, 0x30F7))
-            | set(map(ord, "内応戦択数検横読録闘々ー、。"))
-        )
+        kana = set(range(0x3041, 0x3094)) | set(range(0x30A1, 0x30F7))
+        japanese = kana | set(map(ord, "内応戦択数検横読録闘々ー、。"))
         for font in self.source["fonts"]:
             record = self.records[font["id"]]
             with TTFont(ROOT / font["path"], lazy=True) as binary:
                 cmap = binary.getBestCmap()
             with self.subTest(font=font["id"], coverage="japanese"):
                 self.assertEqual(record["japanese"], japanese <= cmap.keys())
+            with self.subTest(font=font["id"], coverage="kana"):
+                self.assertEqual(record.get("kana"), kana <= cmap.keys())
             with self.subTest(font=font["id"], coverage="punctuation"):
                 self.assertEqual(record.get("punctuation"), {
                     "U+00B7": ord("·") in cmap,
                     "U+2026": ord("…") in cmap,
                 })
+        with TTFont(ROOT / "baseline/AntraktUISans.ttf", lazy=True) as binary:
+            baseline_codes = binary.getBestCmap().keys()
+        self.assertEqual(self.contract["baseline"].get("kana"), kana <= baseline_codes)
 
     def test_all_new_copy_is_localized_and_covered_by_baseline(self):
         codes = set(TTFont(ROOT / "baseline/AntraktUISans.ttf").getBestCmap())
@@ -317,11 +375,16 @@ for index, font in ipairs(provider.fonts) do
     check(font.id == snapshot.fonts[index].id and font.path == snapshot.fonts[index].path)
     check(font.path:find("Interface\\AddOns\\AntraktFonts\\fonts\\", 1, true) == 1)
     check(font.japanese == snapshot.fonts[index].japanese)
+    check(type(font.kana) == "boolean" and font.kana == snapshot.fonts[index].kana)
+    if font.id == "source-han-sans-tw" or font.id == "source-han-serif-tw" then
+        check(font.kana and not font.japanese)
+    end
     for _, code in ipairs({"U+00B7", "U+2026"}) do
         check(type(font.punctuation[code]) == "boolean")
         check(font.punctuation[code] == snapshot.fonts[index].punctuation[code])
     end
 end
+check(snapshot.baseline.kana == true)
 provider.fonts[1].name = "changed by a picker"
 provider.fonts[1].aliases[1] = "changed alias"
 provider.fonts[1].punctuation["U+00B7"] = nil
