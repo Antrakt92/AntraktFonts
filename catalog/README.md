@@ -5,6 +5,10 @@ The import receipt protects the reviewed original provenance; all 46 font binari
 are unchanged. Font license hashes use the original contract's UTF-8/BOM-aware,
 LF-normalized text policy. No runtime component fetches provenance URLs.
 
+`ui-coverage.json` records reviewed coverage separately from the original
+import. The catalogue tests verify its results against every bundled font's
+Unicode character map.
+
 `messages.json` owns the fixed `shared-fonts-move-v1` campaign and its 20 strings
 in all 11 supported locales. `notLoaded` gives neutral AddOns-list/reload guidance
 when the collection is not loaded, without asserting installation status.
@@ -44,11 +48,24 @@ local catalog = AntraktFonts.GetCatalog()
 
 Each record has `id`, ordinary unprefixed `name`, `file`, canonical `path`,
 declared `sha256`, six explicit glyph booleans, and exact legacy-path `aliases`.
-Optional `latinLocales` is a locale-to-true map; optional `region` preserves the
-original CN/TW picker rule. IDs do not change when display names change. Alias
+Optional `latinLocales` is a locale-to-true map for printable ASCII and the
+locale's tested accented letters. Check punctuation separately. Optional
+`region` preserves the original CN/TW picker rule. IDs do not change when
+display names change. Alias
 matching requires a complete normalized path, never a basename or a same-name
 third-party LSM entry. Hashes are build/package evidence, not a Lua claim that
 the game has hashed or successfully applied a file.
+
+`japanese` requires the tested hiragana, katakana and common Japanese UI
+characters, including kanji such as 内, 応 and 録. It gives a coverage signal for
+Japanese UI copy. Test your own strings and regional glyph forms when selecting
+a face.
+
+The optional `punctuation` map records booleans for `"U+00B7"` (middle dot)
+and `"U+2026"` (ellipsis). A `false` means the file lacks that glyph. An absent
+map or entry means coverage is unknown, including when reading older catalogues.
+Use your renderer's fallback or a readable replacement such as `|` or `...`
+when coverage is missing.
 
 Format 1 permits 1–256 records. IDs are ASCII slugs of at most 64 bytes;
 filenames are ASCII and at most 128 bytes; display names are at most 128 UTF-8

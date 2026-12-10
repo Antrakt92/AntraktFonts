@@ -1,0 +1,19 @@
+{
+  "japaneseExclusions": [
+    "source-han-sans-tw",
+    "source-han-serif-tw"
+  ],
+  "punctuationMissing": {
+    "U+00B7": [
+      "kosugi-maru",
+      "do-hyeon",
+      "nanum-pen-script",
+      "ma-shan-zheng",
+      "zcool-xiaowei"
+    ],
+    "U+2026": [
+      "do-hyeon",
+      "nanum-pen-script"
+    ]
+  }
+}

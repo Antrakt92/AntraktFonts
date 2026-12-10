@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LOCALES = {"enUS", "deDE", "esES", "esMX", "frFR", "itIT", "koKR", "ptBR", "ruRU", "zhCN", "zhTW"}
 WESTERN_LOCALES = LOCALES - {"koKR", "ruRU", "zhCN", "zhTW"}
 GLYPH_FIELDS = ("latin", "cyrillic", "hans", "hant", "hangul", "japanese")
+UI_PUNCTUATION = ("U+00B7", "U+2026")
 LEGACY_ADDONS = ("StatsPro", "DoYouNeedIt")
 BASELINE_ID = "antrakt-ui-sans"
 BASELINE_FILENAME = "AntraktUISans.ttf"
@@ -43,6 +44,31 @@ def read_json(path: str) -> dict:
 
 def clean_text(value: object, maximum: int = 1024) -> bool:
     return isinstance(value, str) and 0 < len(value) <= maximum and not any(ord(c) < 32 or ord(c) == 127 for c in value)
+
+
+def coverage_ids(value: object, eligible: set[str], field: str) -> set[str]:
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise ValueError(f"Invalid UI coverage exclusions: {field}")
+    result = set(value)
+    if len(result) != len(value) or not result <= eligible:
+        raise ValueError(f"Duplicate or ineligible UI coverage font ID: {field}")
+    return result
+
+
+def apply_ui_coverage(records: list[dict], coverage: object, identities: set[str]) -> None:
+    if not isinstance(coverage, dict) or set(coverage) != {"japaneseExclusions", "punctuationMissing"}:
+        raise ValueError("Invalid UI coverage catalogue")
+    missing = coverage["punctuationMissing"]
+    if not isinstance(missing, dict) or set(missing) != set(UI_PUNCTUATION):
+        raise ValueError("Invalid UI punctuation keys")
+    japanese = coverage_ids(
+        coverage["japaneseExclusions"], {record["id"] for record in records if record["japanese"]}, "japanese"
+    )
+    punctuation = {key: coverage_ids(missing[key], identities, key) for key in UI_PUNCTUATION}
+    for record in records:
+        identity = record["id"]
+        record["japanese"] = record["japanese"] and identity not in japanese
+        record["punctuation"] = {key: identity not in excluded for key, excluded in punctuation.items()}
 
 
 def build_contract(read_source: Callable[[str], bytes] | None = None) -> dict:
@@ -121,6 +147,7 @@ def build_contract(read_source: Callable[[str], bytes] | None = None) -> dict:
         aliases = [filename] + sorted(old for old, target in retired.items() if target == filename)
         record["aliases"] = ["Interface\\AddOns\\" + addon + "\\fonts\\" + old for addon in LEGACY_ADDONS for old in aliases]
         records.append(record)
+    apply_ui_coverage(records, metadata("catalog/ui-coverage.json"), identities)
     if any(target.lower() not in filenames for target in retired.values()):
         raise ValueError("Retired font target is not in the catalogue")
     if any(not re.fullmatch(r"[A-Za-z0-9_.-]+\.(ttf|otf)", filename) for filename in retired):

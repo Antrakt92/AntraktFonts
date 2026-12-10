@@ -39,6 +39,9 @@ faces without shipping a snapshot in your addon. An unknown major format falls
 back without overwriting the user's selection.
 
 Filter using the six glyph flags, optional `latinLocales`, and CN/TW `region`.
+A custom picker can also check `font.punctuation["U+00B7"]` or
+`font.punctuation["U+2026"]` when the optional map is present. For example, an
+English font choice can still be usable if a separator needs an ASCII replacement.
 A script flag is not a promise of every Unicode character or correct regional
 forms. Metadata and file existence do not prove that a native FontString applied
 a file. Use your renderer's normal asset activation and `GetFont` checks, retaining

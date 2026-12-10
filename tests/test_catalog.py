@@ -115,7 +115,8 @@ class CatalogTests(unittest.TestCase):
             self.assertEqual(record["path"], "Interface\\AddOns\\AntraktFonts\\" + font["path"].replace("/", "\\"))
             self.assertEqual(record["sha256"].upper(), font["sha256"])
             for key in GENERATOR.GLYPH_FIELDS:
-                self.assertEqual(record[key], font.get(key, key == "latin"))
+                if key != "japanese":
+                    self.assertEqual(record[key], font.get(key, key == "latin"))
             for path in record["aliases"]:
                 self.assertNotIn(path.lower(), aliases)
                 aliases[path.lower()] = record["id"]
@@ -146,6 +147,23 @@ class CatalogTests(unittest.TestCase):
                 for locale in GENERATOR.WESTERN_LOCALES:
                     needed = set(range(32, 127)) | {code for code in self.corpus["locales"]["StatsPro"][locale] if 0xC0 <= code <= 0x24F and code not in (0xD7, 0xF7)}
                     self.assertEqual(needed <= codes, locale in font["latinLocales"], (font["name"], locale))
+
+    def test_ui_coverage_matches_font_cmaps(self):
+        japanese = (
+            set(range(0x3041, 0x3094)) | set(range(0x30A1, 0x30F7))
+            | set(map(ord, "内応戦択数検横読録闘々ー、。"))
+        )
+        for font in self.source["fonts"]:
+            record = self.records[font["id"]]
+            with TTFont(ROOT / font["path"], lazy=True) as binary:
+                cmap = binary.getBestCmap()
+            with self.subTest(font=font["id"], coverage="japanese"):
+                self.assertEqual(record["japanese"], japanese <= cmap.keys())
+            with self.subTest(font=font["id"], coverage="punctuation"):
+                self.assertEqual(record.get("punctuation"), {
+                    "U+00B7": ord("·") in cmap,
+                    "U+2026": ord("…") in cmap,
+                })
 
     def test_all_new_copy_is_localized_and_covered_by_baseline(self):
         codes = set(TTFont(ROOT / "baseline/AntraktUISans.ttf").getBestCmap())
@@ -253,6 +271,8 @@ class CatalogTests(unittest.TestCase):
             def read_json(path):
                 if path == "catalog/fonts.json": return source
                 if path == "catalog/import-receipt.json": return receipt
+                if path == "catalog/ui-coverage.json":
+                    return {"japaneseExclusions": [], "punctuationMissing": {"U+00B7": [], "U+2026": []}}
                 return original_json(path)
             def read_bytes(path):
                 return binary if path in replacements else original_bytes(path)
@@ -296,12 +316,19 @@ check(provider.messages == nil and provider.baseline == nil)
 for index, font in ipairs(provider.fonts) do
     check(font.id == snapshot.fonts[index].id and font.path == snapshot.fonts[index].path)
     check(font.path:find("Interface\\AddOns\\AntraktFonts\\fonts\\", 1, true) == 1)
+    check(font.japanese == snapshot.fonts[index].japanese)
+    for _, code in ipairs({"U+00B7", "U+2026"}) do
+        check(type(font.punctuation[code]) == "boolean")
+        check(font.punctuation[code] == snapshot.fonts[index].punctuation[code])
+    end
 end
 provider.fonts[1].name = "changed by a picker"
 provider.fonts[1].aliases[1] = "changed alias"
+provider.fonts[1].punctuation["U+00B7"] = nil
 local fresh = _G.AntraktFonts.GetCatalog()
 check(fresh.fonts[1].name ~= provider.fonts[1].name)
 check(fresh.fonts[1].aliases[1] ~= provider.fonts[1].aliases[1])
+check(type(fresh.fonts[1].punctuation["U+00B7"]) == "boolean")
 check(snapshot.baseline.path == nil and snapshot.baseline.file == "AntraktUISans.ttf")
 for _, link in pairs(snapshot.links) do check(type(link) == "string" and link:match("^https://")) end
 check(snapshot.campaign == "shared-fonts-move-v1")
