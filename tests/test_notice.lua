@@ -466,6 +466,70 @@ do
     check(coordinator:RequestInfo("A") and replacement.shows == 1, "replacement can open after late dismissal")
 end
 
+for _, manual in ipairs({ false, true }) do
+    local _, load = environment()
+    local coordinator = load().GetCoordinator()
+    local old, peer = participant(), participant()
+    local callbacks = old:callbacks()
+    local suspended, confirmed
+    callbacks.show = function(confirm, suspend)
+        old.confirm, old.suspend = confirm, suspend
+        old.visible = true
+        old.visible = false
+        suspended = suspend()
+        confirmed = confirm()
+        old.visible = true
+        return old.visible
+    end
+    coordinator:Register("A", callbacks)
+    coordinator:Register("B", peer:callbacks())
+    local shown, owner
+    if manual then
+        shown, owner = coordinator:RequestInfo("A")
+        check(not shown and not owner and not peer.visible, "cancelled manual open does not display a peer")
+    else
+        shown, owner = coordinator:RequestShow()
+        check(shown and owner == "B" and peer.visible, "a peer can present after cancellation")
+    end
+    check(suspended and not confirmed and not old.visible and old.dismissals == 1,
+        "a cancelled opening is cleaned up even if the host becomes visible again before returning")
+    check(old.writes == 0 and not old.confirm() and not old.suspend(), "cancelled opening callbacks remain stale")
+    if manual then check(coordinator:RequestInfo("B") and peer.visible, "manual peer can present after cleanup") end
+end
+
+for _, result in ipairs({ "false", "throw", "secret" }) do
+    for _, hasDismiss in ipairs({ false, true }) do
+        local env, load = environment()
+        local coordinator = load().GetCoordinator()
+        local opening, peer = participant(), participant()
+        local callbacks = opening:callbacks()
+        local checkingShowResult = false
+        env.issecretvalue = function(value) return checkingShowResult and value == false and result == "secret" end
+        callbacks.show = function(confirm, suspend)
+            opening.confirm, opening.suspend = confirm, suspend
+            opening.visible = true
+            opening.visible = false
+            suspend()
+            if result == "throw" then error("failed after opening hide") end
+            checkingShowResult = true
+            return false
+        end
+        callbacks.dismiss = hasDismiss and function() error("cleanup unavailable") end or nil
+        coordinator:Register("A", callbacks)
+        coordinator:Register("B", peer:callbacks())
+        local busy, owner = coordinator:RequestInfo("A")
+        checkingShowResult = false
+        if result == "false" then
+            check(not busy and not opening.visible and not opening.suspend(), "confirmed hidden opening releases without cleanup")
+            check(coordinator:RequestInfo("B") and peer.visible, "confirmed open cancellation permits another host")
+        else
+            check(busy and owner == "A" and not opening.confirm(), "unverified final visibility remains busy")
+            local _, active = coordinator:RequestInfo("B")
+            check(active == "A" and not peer.visible, "another host cannot open while visibility is unknown")
+        end
+    end
+end
+
 do
     local _, load = environment()
     local coordinator = load().GetCoordinator()

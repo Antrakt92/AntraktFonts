@@ -10,18 +10,22 @@ local _, namespace = ...
 local module = { formatMajor = 1, campaign = "shared-fonts-move-v1" }
 local isolated
 
-local function cleanTrue(value)
-    if type(value) ~= "boolean" then return false end
+local function cleanBoolean(value)
+    if type(value) ~= "boolean" then return nil end
     local ok, result = pcall(function()
-        if type(_G.issecretvalue) == "function" and _G.issecretvalue(value) then return false end
+        if type(_G.issecretvalue) == "function" and _G.issecretvalue(value) then return nil end
         return value == true
     end)
-    return ok and result == true
+    if ok then return result end
+end
+
+local function callBoolean(callback, ...)
+    local ok, result = pcall(callback, ...)
+    if ok then return cleanBoolean(result) end
 end
 
 local function callTrue(callback, ...)
-    local ok, result = pcall(callback, ...)
-    return ok and cleanTrue(result)
+    return callBoolean(callback, ...) == true
 end
 
 local function createCoordinator()
@@ -54,6 +58,13 @@ local function createCoordinator()
             token.hiddenDuringDismiss = true
             return false
         end
+        if active == token and token.opening then
+            -- Show can finish by making the window visible again after OnHide.
+            if token.hiddenDuringOpening then return false end
+            token.hiddenDuringOpening = true
+            token.dismissPending = true
+            return true
+        end
         return release(token)
     end
 
@@ -85,7 +96,7 @@ local function createCoordinator()
     end
 
     local function confirm(token)
-        if active ~= token or token.generation ~= generation then return false end
+        if active ~= token or token.generation ~= generation or token.dismissPending then return false end
         local entry = participants[token.owner]
         if entry ~= token.entry or (not token.manual and entry.state ~= nil) then return false end
         if token.opening then
@@ -131,7 +142,7 @@ local function createCoordinator()
         generation = generation + 1
         local token = { owner = owner, entry = entry, generation = generation, opening = true, manual = manual }
         active = token
-        local shown = callTrue(entry.show,
+        local shown = callBoolean(entry.show,
             function() return confirm(token) end,
             function() return suspend(token) end)
         if active == token then
@@ -139,6 +150,11 @@ local function createCoordinator()
             if shown and not token.dismissPending then
                 if token.confirmPending then confirm(token) end
                 return true, owner
+            end
+            if shown == false and token.hiddenDuringOpening then
+                -- OnHide and the final visibility agree, so no additional cleanup is needed.
+                release(token)
+                return false
             end
             dismissPresentation()
             if active then return true, active.owner end
@@ -196,7 +212,7 @@ function module.GetCoordinator()
             and type(rawget(shared, "RequestShow")) == "function"
             and type(rawget(shared, "RequestInfo")) == "function"
     end)
-    if ok and cleanTrue(compatible) then return shared end
+    if ok and cleanBoolean(compatible) == true then return shared end
     if not isolated then isolated = createCoordinator() end
     return isolated
 end
