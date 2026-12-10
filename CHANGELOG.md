@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 - 10-Dec-2026 — Separate kana coverage
+
+- Report kana coverage separately from Japanese interface coverage so compatible addons can keep a selected font for kana and mixed-language text.
+- Improve the integration example's font refresh and fix competing windows in the shared migration notice.
+
 ## 1.1.0 - 10-Dec-2026 — Japanese font recommendations and punctuation coverage
 
 - Correct Japanese recommendations for Source Han Sans TW and Source Han Serif TW so pickers can avoid missing kanji in Japanese UI text.
