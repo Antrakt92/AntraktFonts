@@ -58,7 +58,7 @@ does not enable/load another addon, set a global font, or change another addon's
 settings. It is example code, not a new required provider API or framework.
 
 Use the optional dependency from [IndependentFonts.toc](IndependentFonts.toc).
-For Forever beta use [IndependentFonts_Forever.toc](IndependentFonts_Forever.toc),
+For WoW Forever use [IndependentFonts_Forever.toc](IndependentFonts_Forever.toc),
 named `IndependentFonts.toc` in that example addon's folder. In an existing addon,
 retain its own Interface metadata and load this Lua after its normal setup. An
 existing embedded LSM copy can stay in its usual place; the example also handles
@@ -76,10 +76,14 @@ picker. Your addon decides whether and how to persist a choice and apply it to
 its own widgets. Provider presence does not select a font automatically.
 
 The example reads the catalog initially even when all LSM names are occupied.
-It listens for the provider's `ADDON_LOADED` event as well as coalesced LSM font
-registration callbacks, since a fully occupied registry emits no new callback.
+It listens for the provider's `ADDON_LOADED` event, since a fully occupied
+registry emits no new registration callback. It also detects LSM when another
+addon loads it later. LSM font registrations and changes to the library's
+global font override trigger a coalesced refresh.
 Call `FontChoices.Refresh()` when your own picker opens to refresh its cached
-catalog. `OnFontsChanged` is where your addon can refresh its UI. There is no
+catalog. `OnFontsChanged` is where your addon can refresh its UI. A synchronous
+`Refresh()` call from inside that callback uses the refresh already in progress.
+Callback errors still reach the caller, and later refreshes can proceed. There is no
 per-frame polling or automatic application to someone else's FontObjects.
 
 Run the example regression with `lua5.1 tests/test_example_consumer.lua`, or the

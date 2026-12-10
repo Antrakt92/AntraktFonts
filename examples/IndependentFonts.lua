@@ -5,7 +5,7 @@ namespace.FontChoices = choices
 local fallback = namespace.fallbackFont or STANDARD_TEXT_FONT
 local locale = namespace.outputLocale or GetLocale()
 local media, records, byID = nil, {}, {}
-local refreshQueued = false
+local refreshQueued, refreshing = false, false
 local fields = {enUS='latin',deDE='latin',esES='latin',esMX='latin',frFR='latin',itIT='latin',ptBR='latin',
     ruRU='cyrillic',koKR='hangul',zhCN='hans',zhTW='hant'}
 local glyphs = {'latin','cyrillic','hans','hant','hangul','japanese'}
@@ -110,14 +110,20 @@ local function queueRefresh()
     refreshQueued = true
     C_Timer.After(0,function() refreshQueued = false; choices.Refresh() end)
 end
-function choices.Refresh()
-    local ok,currentMedia = pcall(function() return LibStub and LibStub('LibSharedMedia-3.0',true) end)
-    if ok and currentMedia and currentMedia ~= media then
+local function getMedia()
+    local ok,library = pcall(function() return LibStub and LibStub('LibSharedMedia-3.0',true) end)
+    if ok then return library end
+end
+local function onMediaChanged(_,kind)
+    if clean(kind,'string') and kind == 'font' then queueRefresh() end
+end
+local function refreshChoices()
+    local currentMedia = getMedia()
+    if currentMedia and currentMedia ~= media then
         media = currentMedia
         if type(media.RegisterCallback) == 'function' then
-            media.RegisterCallback(choices,'LibSharedMedia_Registered',function(_,kind)
-                if kind == 'font' then queueRefresh() end
-            end)
+            media.RegisterCallback(choices,'LibSharedMedia_Registered',onMediaChanged)
+            media.RegisterCallback(choices,'LibSharedMedia_SetGlobal',onMediaChanged)
         end
     end
     local valid,list,ids,revision = pcall(readCatalog)
@@ -125,10 +131,19 @@ function choices.Refresh()
     if valid and list then records,byID,choices.revision = list,ids,revision end
     if type(namespace.OnFontsChanged) == 'function' then namespace.OnFontsChanged() end
 end
+function choices.Refresh()
+    if refreshing then return end
+    refreshing = true
+    local ok, failure = pcall(refreshChoices)
+    refreshing = false
+    if not ok then error(failure, 0) end
+end
 local events = CreateFrame('Frame')
 events:RegisterEvent('ADDON_LOADED')
 events:SetScript('OnEvent',function(_,_,name)
-    if clean(name,'string') and name == 'AntraktFonts' then queueRefresh() end
+    if clean(name,'string') and (name == 'AntraktFonts' or (not media and not refreshQueued and getMedia())) then
+        queueRefresh()
+    end
 end)
 -- Startup and ADDON_LOADED cover fully occupied LSM names with zero new callbacks.
 choices.Refresh()

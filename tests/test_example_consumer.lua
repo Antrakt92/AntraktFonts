@@ -31,10 +31,12 @@ local function fixture(locale,withLibrary)
     end
     function env.fire(name)for _,frame in ipairs(frames)do frame.OnEvent(frame,'ADDON_LOADED',name)end end
     function env.flush()local pending=timers;timers={};for _,callback in ipairs(pending)do callback()end end
-    if withLibrary then
+    function env.loadMedia()
         load(env,'libs/LibStub/LibStub.lua');load(env,'libs/CallbackHandler-1.0/CallbackHandler-1.0.lua')
         load(env,'libs/LibSharedMedia-3.0/LibSharedMedia-3.0.lua')
+        return env.LibStub('LibSharedMedia-3.0')
     end
+    if withLibrary then env.loadMedia() end
     local namespace={fallbackFont='Fonts\\FRIZQT__.TTF',outputLocale=locale,refreshes=0}
     namespace.OnFontsChanged=function()namespace.refreshes=namespace.refreshes+1 end
     function env.example()load(env,'examples/IndependentFonts.lua','IndependentFonts',namespace);return namespace.FontChoices end
@@ -122,6 +124,68 @@ for _,flavor in ipairs({'retail','forever'})do
     end
     check(not api.SetLocale('unknown','Fonts\\Fallback.ttf'),'unknown output locale is rejected')
     check(not api.SelectCatalog('../foreign') and not api.SelectMedia(string.rep('x',129)),'example bounds its own selection fields')
+end
+do
+    local env,ns=fixture('enUS',true);local api=env.example()
+    local media=env.LibStub('LibSharedMedia-3.0')
+    local original='Interface\\AddOns\\External\\Original.ttf'
+    local override='Interface\\AddOns\\External\\Override.ttf'
+    check(media:Register('font','Original',original,media.LOCALE_BIT_western), 'register original LSM font')
+    check(media:Register('font','Override',override,media.LOCALE_BIT_western), 'register global LSM font')
+    env.flush()
+    api.SelectMedia('Original')
+    check(api.Resolve()==original, 'initial selection resolves the original font')
+    local before=ns.refreshes
+    media:SetGlobal('statusbar','Solid')
+    env.flush()
+    check(ns.refreshes==before, 'non-font override does not refresh the font UI')
+    media:SetGlobal('font','Override')
+    check(api.Resolve()==override, 'actual LSM global overrides Fetch even with noDefault')
+    media:SetGlobal('font','Override')
+    env.flush()
+    check(ns.refreshes==before+1, 'font override notifications coalesce into one refresh')
+    media:SetGlobal('font',nil)
+    env.flush()
+    check(api.Resolve()==original and api.key=='Original' and ns.refreshes==before+2,
+        'clearing a global override refreshes and retains the original selection')
+end
+do
+    local env,ns=fixture('enUS',false);local api=env.example()
+    local name,path='Late external font','Interface\\AddOns\\External\\Own.ttf'
+    api.SelectMedia(name)
+    local before=ns.refreshes
+    env.fire('UnrelatedAddon');env.flush()
+    check(api.Resolve()==ns.fallbackFont and ns.refreshes==before,
+        'unrelated loads before LSM leave fallback in place without refreshing')
+    local media=env.loadMedia()
+    check(media:Register('font',name,path,media.LOCALE_BIT_western), 'late embedded LSM registers its font')
+    env.fire('ExternalMediaAddon');env.fire('UnrelatedAddon');env.flush()
+    check(api.Resolve()==path and ns.refreshes==before+1,
+        'late embedded LSM works without Antrakt Fonts and refreshes once')
+    env.fire('UnrelatedAddon');env.flush()
+    check(ns.refreshes==before+1, 'unrelated loads after LSM is discovered do not refresh')
+end
+do
+    local env,ns=fixture('enUS',true)
+    local calls=0
+    ns.OnFontsChanged=function()
+        calls=calls+1
+        if calls==1 then ns.FontChoices.Refresh() end
+    end
+    local api=env.example()
+    check(calls==1, 'a picker refreshing inside OnFontsChanged cannot reenter the same notification')
+    local throw=true
+    ns.OnFontsChanged=function()
+        calls=calls+1
+        api.Refresh()
+        if throw then error('picker refresh failed') end
+    end
+    local ok,failure=pcall(api.Refresh)
+    check(not ok and failure:find('picker refresh failed',1,true) and calls==2,
+        'callback error is reported to the caller without recursion')
+    throw=false
+    api.Refresh()
+    check(calls==3, 'callback error leaves the next explicit refresh available')
 end
 local env,ns=fixture('enUS',true);local api=env.example()
 local media=env.LibStub('LibSharedMedia-3.0')
