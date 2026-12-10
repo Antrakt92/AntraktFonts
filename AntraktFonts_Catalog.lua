@@ -1046,6 +1046,20 @@ local catalog = {
             },
         },
     },
+    ["baseline"] = {
+        ["id"] = "antrakt-ui-sans",
+        ["name"] = "Antrakt UI Sans",
+        ["file"] = "AntraktUISans.ttf",
+        ["sha256"] = "37190dfd4749516601d23e846f7cbc20243d5791da2b1fda6b3b6a301e94a4d4",
+        ["latin"] = true,
+        ["cyrillic"] = true,
+        ["hans"] = true,
+        ["hant"] = true,
+        ["hangul"] = true,
+        ["japanese"] = true,
+        ["kana"] = true,
+        ["path"] = "Interface\\AddOns\\AntraktFonts\\fonts\\AntraktUISans.ttf",
+    },
 }
 
 -- Give callers detached records so a picker cannot mutate another addon's data.

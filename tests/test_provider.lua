@@ -35,6 +35,9 @@ local function client(locale, missing, occupied, expectedCount)
     load(env, "AntraktFonts_Catalog.lua")
     local media = env.LibStub("LibSharedMedia-3.0")
     local catalog = env.AntraktFonts.GetCatalog()
+    check(catalog.baseline.id == "antrakt-ui-sans" and catalog.baseline.cyrillic and catalog.baseline.hans
+        and catalog.baseline.hant and catalog.baseline.hangul, "baseline is exported with its original ID and coverage")
+    check(catalog.baseline.path == "Interface\\AddOns\\AntraktFonts\\fonts\\AntraktUISans.ttf", "baseline uses the packaged provider path")
     if occupied then
         local all = media.LOCALE_BIT_western + media.LOCALE_BIT_ruRU
             + media.LOCALE_BIT_zhCN + media.LOCALE_BIT_zhTW + media.LOCALE_BIT_koKR

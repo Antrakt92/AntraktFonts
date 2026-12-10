@@ -370,7 +370,9 @@ check(namespace.fontRuntime == nil)
 assert(loadfile("AntraktFonts_Catalog.lua"))()
 local provider = _G.AntraktFonts.GetCatalog()
 check(provider.formatMajor == 1 and provider.catalogRevision == snapshot.catalogRevision)
-check(provider.messages == nil and provider.baseline == nil)
+check(provider.messages == nil)
+check(provider.baseline.id == snapshot.baseline.id and provider.baseline.sha256 == snapshot.baseline.sha256)
+check(provider.baseline.path == "Interface\\AddOns\\AntraktFonts\\fonts\\AntraktUISans.ttf")
 for index, font in ipairs(provider.fonts) do
     check(font.id == snapshot.fonts[index].id and font.path == snapshot.fonts[index].path)
     check(font.path:find("Interface\\AddOns\\AntraktFonts\\fonts\\", 1, true) == 1)
@@ -388,10 +390,12 @@ check(snapshot.baseline.kana == true)
 provider.fonts[1].name = "changed by a picker"
 provider.fonts[1].aliases[1] = "changed alias"
 provider.fonts[1].punctuation["U+00B7"] = nil
+provider.baseline.path = "changed by a picker"
 local fresh = _G.AntraktFonts.GetCatalog()
 check(fresh.fonts[1].name ~= provider.fonts[1].name)
 check(fresh.fonts[1].aliases[1] ~= provider.fonts[1].aliases[1])
 check(type(fresh.fonts[1].punctuation["U+00B7"]) == "boolean")
+check(fresh.baseline.path ~= provider.baseline.path)
 check(snapshot.baseline.path == nil and snapshot.baseline.file == "AntraktUISans.ttf")
 for _, link in pairs(snapshot.links) do check(type(link) == "string" and link:match("^https://")) end
 check(snapshot.campaign == "shared-fonts-move-v1")

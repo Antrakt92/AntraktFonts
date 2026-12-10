@@ -110,6 +110,14 @@ def read_inventory(root: Path = ROOT, *, read_source: Callable[[str], bytes] | N
 
     for path in ("AntraktFonts.lua", "AntraktFonts_Catalog.lua", "LICENSE", "THIRD-PARTY-NOTICES.md", "CHANGELOG.md", "media/antrakt-fonts-addon.png"):
         snapshot(path)
+    baseline = json.loads(read("baseline/build.json").decode("utf-8"))
+    baseline_face = read("baseline/AntraktUISans.ttf")
+    if sha(baseline_face) != baseline["sha256"]:
+        raise ValueError("Antrakt UI Sans differs from its pinned build receipt")
+    snapshots["fonts/AntraktUISans.ttf"] = baseline_face
+    for path in ("NOTICE.txt", "licenses/Apache-2.0.txt", "licenses/Droid-NOTICE.txt",
+                 "licenses/Droid-README.txt", "licenses/NotoSans-OFL.txt"):
+        snapshots["LICENSES/AntraktUISans/" + path] = read("baseline/" + path)
     notice = snapshots["THIRD-PARTY-NOTICES.md"].decode("utf-8")
     for font in font_manifest["fonts"]:
         for path in (font["path"], font["licenseFile"]):

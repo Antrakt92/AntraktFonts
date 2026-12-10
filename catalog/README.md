@@ -45,7 +45,13 @@ local catalog = AntraktFonts.GetCatalog()
 -- catalog.formatMajor == 1
 -- catalog.catalogRevision is a deterministic SHA256 digest
 -- catalog.fonts is an ordered array of detached records
+-- catalog.baseline is the optional shared Antrakt UI Sans record
 ```
+
+`catalog.baseline.path` resolves to the provider's installed copy. Addons can use
+it for text that needs broader character coverage. Older providers omit the
+record. Keep the client's font available as a fallback if the record is missing
+or the game cannot apply its font.
 
 Each record has `id`, ordinary unprefixed `name`, `file`, canonical `path`,
 declared `sha256`, six explicit glyph booleans, and exact legacy-path `aliases`.

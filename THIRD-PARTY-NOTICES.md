@@ -5,6 +5,13 @@ custom license does not replace those licenses. Bundled libraries are supplied
 as complete, unmodified Lua source apart from line-ending normalization; their
 licenses permit the applicable modification, replacement and debugging rights.
 
+## Antrakt UI Sans
+
+The shared fallback at `fonts/AntraktUISans.ttf` combines Noto Sans and Droid
+Sans Fallback Legacy. The package includes its attribution and licenses in
+`LICENSES/AntraktUISans/`. The source files and reproducible build follow the
+[baseline recipe](baseline/README.md).
+
 ## Font collection
 
 Each font file below is unmodified. Keep its associated license when redistributing.

@@ -46,8 +46,12 @@ class PackageTests(unittest.TestCase):
                 expected.add("AntraktFonts/AntraktFonts.toc")
                 self.assertEqual(set(archive.namelist()), expected)
                 self.assertEqual(len(archive.namelist()), len(expected))
-                self.assertEqual(len(expected), 94)
+                self.assertEqual(len(expected), 100)
                 self.assertEqual(archive.testzip(), None)
+                self.assertEqual(archive.read("AntraktFonts/fonts/AntraktUISans.ttf"),
+                                 (ROOT / "baseline/AntraktUISans.ttf").read_bytes())
+                self.assertEqual(archive.read("AntraktFonts/LICENSES/AntraktUISans/NOTICE.txt"),
+                                 (ROOT / "baseline/NOTICE.txt").read_bytes())
                 toc = archive.read("AntraktFonts/AntraktFonts.toc").decode()
                 self.assertIn("## Version: 0.0.0\n", toc)
                 self.assertIn("## Interface: " + PACKAGE.FLAVORS[flavor][1] + "\n", toc)

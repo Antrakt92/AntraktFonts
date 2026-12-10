@@ -68,6 +68,9 @@ There are fonts for Latin, Cyrillic, Chinese, Japanese and Korean text, but
 character support varies by font. Addons can use the included language metadata
 to show suitable choices.
 
+Antrakt UI Sans is also included as a shared fallback for addons that display
+mixed-language text, including LFG Party Finder.
+
 Both client builds use the same fonts and file paths, with different client
 metadata. Font updates are separate from updates to the addons that use them.
 
