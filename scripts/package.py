@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 from collections.abc import Callable
 import hashlib
-import importlib.util
 import io
 import json
 import os
@@ -13,6 +12,7 @@ from pathlib import Path, PurePosixPath
 import re
 import stat
 from tempfile import TemporaryDirectory
+from types import ModuleType
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,7 +47,8 @@ def normalized_text_hash(data: bytes) -> str:
 
 
 def validate_version(version: str, fixture: bool = False) -> None:
-    if not re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", version) or any(len(part) > 9 or int(part) > 2147483647 for part in version.split(".")):
+    component = r"(?:0|[1-9][0-9]{0,8})"
+    if not re.fullmatch(rf"{component}\.{component}\.{component}", version):
         raise ValueError("Version must be a canonical bounded MAJOR.MINOR.PATCH")
     if fixture and version != "0.0.0":
         raise ValueError("The disposable fixture bypass is restricted to 0.0.0")
@@ -151,9 +152,7 @@ def archive_set(
     validate_version(version, fixture)
     if not flavors or len(set(flavors)) != len(flavors) or any(flavor not in FLAVORS for flavor in flavors):
         raise ValueError("Select distinct known client flavors")
-    spec = importlib.util.spec_from_file_location("antrakt_generate", root / "tools/generate.py")
-    generator = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(generator)
+    root = root.resolve(strict=True)
     source_snapshot = {}
 
     def read_source(path: str) -> bytes:
@@ -161,7 +160,14 @@ def archive_set(
             source_snapshot[path] = safe_file(root, path).read_bytes()
         return source_snapshot[path]
 
+    generator_path = "tools/generate.py"
+    generator = ModuleType("antrakt_generate")
+    generator.__file__ = str(root / generator_path)
+    # Execute the checked source bytes without consulting or creating an import cache.
+    exec(compile(read_source(generator_path), generator.__file__, "exec"), vars(generator))
     generated = generator.outputs(read_source)
+    library_manifest = "catalog/libraries.json"
+    generator.decode_metadata(read_source(library_manifest), library_manifest)
     snapshots = read_inventory(root, read_source=read_source)
     for path, expected in generated.items():
         relative = path.relative_to(root).as_posix()
@@ -257,10 +263,9 @@ def write_archives(archives: dict[str, bytes], version: str, output: Path) -> di
                     staged[flavor].rename(target)
                 else:
                     os.link(staged[flavor], target)
-    if len(archives) > 1:
-        for flavor, target in targets.items():
-            if not archive_matches(target, archives[flavor], target.lstat()):
-                raise ValueError(f"Archive changed during publication: {target}")
+    for flavor, target in targets.items():
+        if not archive_matches(target, archives[flavor], target.lstat()):
+            raise ValueError(f"Archive changed during publication: {target}")
     return targets
 
 

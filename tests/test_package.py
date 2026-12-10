@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -107,6 +108,20 @@ class PackageTests(unittest.TestCase):
             PACKAGE.validate_version("1.2.3", fixture=True)
         with self.assertRaises(ValueError):
             PACKAGE.archive_bytes("retail", "1.2.3")
+
+    def test_package_rejects_duplicate_library_manifest_keys(self):
+        manifest_path = ROOT / "catalog/libraries.json"
+        original_read = Path.read_bytes
+
+        def duplicate_manifest(path):
+            data = original_read(path)
+            if path == manifest_path:
+                return data.replace(b'"schemaVersion": 1', b'"schemaVersion": 2, "schemaVersion": 1', 1)
+            return data
+
+        with patch.object(Path, "read_bytes", duplicate_manifest):
+            with self.assertRaisesRegex(ValueError, "Duplicate JSON key in catalog/libraries.json"):
+                PACKAGE.archive_bytes("retail", "0.0.0", fixture=True)
 
     def test_historical_changelog_heading_does_not_authorize_package(self):
         snapshots = PACKAGE.read_inventory()
@@ -210,6 +225,25 @@ class PackageTests(unittest.TestCase):
                     PACKAGE.write_archives(archives, "1.2.3", output)
             self.assertEqual(existing.read_bytes(), b"edited fixture")
             self.assertEqual((output / "AntraktFonts-1.2.3-forever.zip").read_bytes(), archives["forever"])
+
+    def test_single_archive_detects_replacement_during_publication(self):
+        operation = "rename" if os.name == "nt" else "link"
+        promote = getattr(os, operation)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            final = output / "AntraktFonts-1.2.3-retail.zip"
+
+            def publish(source, target, *args, **kwargs):
+                result = promote(source, target, *args, **kwargs)
+                replacement = output / "replacement"
+                replacement.write_bytes(b"edited fixture")
+                replacement.replace(final)
+                return result
+
+            with patch.object(os, operation, side_effect=publish):
+                with self.assertRaisesRegex(ValueError, "Archive changed during publication"):
+                    PACKAGE.write_archive(b"retail fixture", "retail", "1.2.3", output)
+            self.assertEqual(final.read_bytes(), b"edited fixture")
 
     def test_pair_publish_collision_preserves_complete_outputs(self):
         archives = {"retail": b"retail fixture", "forever": b"forever fixture"}
@@ -330,6 +364,36 @@ class PackageTests(unittest.TestCase):
         with patch.object(Path, "read_bytes", read), patch.object(PACKAGE, "build_archive", build):
             with self.assertRaisesRegex(ValueError, "Source changed during packaging: catalog/import-receipt.json"):
                 PACKAGE.archive_set(("retail", "forever"), "0.0.0", fixture=True)
+
+    def test_generator_edit_during_packaging_is_rejected(self):
+        read_bytes = Path.read_bytes
+        original_build = PACKAGE.build_archive
+        generator = ROOT / "tools/generate.py"
+        compressed = False
+
+        def read(path):
+            data = read_bytes(path)
+            return data + b"\n# Edited while packaging\n" if compressed and path == generator else data
+
+        def build(*args):
+            nonlocal compressed
+            result = original_build(*args)
+            compressed = True
+            return result
+
+        with patch.object(Path, "read_bytes", read), patch.object(PACKAGE, "build_archive", build):
+            with self.assertRaisesRegex(ValueError, "Source changed during packaging: tools/generate.py"):
+                PACKAGE.archive_set(("retail", "forever"), "0.0.0", fixture=True)
+
+    def test_running_generator_leaves_no_bytecode_cache(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(sys, "pycache_prefix", directory), patch.object(sys, "dont_write_bytecode", False):
+                PACKAGE.archive_bytes("retail", "0.0.0", fixture=True)
+            self.assertEqual(list(Path(directory).rglob("generate.*.pyc")), [])
+
+    def test_relative_source_root_builds_the_same_archive(self):
+        result = PACKAGE.archive_bytes("retail", "0.0.0", fixture=True, root=Path(os.path.relpath(ROOT)))
+        self.assertEqual(result, self.packages["retail"])
 
 
 if __name__ == "__main__":
