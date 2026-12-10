@@ -47,9 +47,26 @@ license, third-party notices and cumulative changelog are included. Each archive
 contains one `AntraktFonts/AntraktFonts.toc`, selected for its client. Development
 source, baseline inputs, portable consumer modules and test assets are excluded.
 
-The tests use version `0.0.0` only for disposable package fixtures. It is not a
-proposed release. No hosted workflow, marketplace project or publication is
-created by a build or test command.
+The tests reserve version `0.0.0` for disposable package fixtures. Local builds
+and tests have no publication side effects.
+
+## Publishing
+
+1. Run the full local gate and complete native acceptance for the builds in the
+   release. Tag the reviewed commit on `main` as `vMAJOR.MINOR.PATCH`.
+2. Create a GitHub Release draft for the tag. Attach the ZIP for each client
+   included in the release. A paired release must have both ZIPs before
+   publication. Compare the draft asset names, sizes and SHA-256 digests with
+   the local build receipt. Use the complete tagged changelog for the notes.
+3. Publish the draft once. The
+   [CurseForge workflow](.github/workflows/curseforge-release.yml) runs
+   automatically on publication. It checks each ZIP's inventory and file bytes
+   against the tag, then sends each client ZIP with the complete tagged
+   changelog to CurseForge.
+4. Record the workflow result and the CurseForge file ID for each accepted
+   upload. Check public file metadata and compare the downloadable archives
+   against the build receipts. If an upload outcome is uncertain, reconcile
+   those records before attempting recovery.
 
 ## Native acceptance
 
