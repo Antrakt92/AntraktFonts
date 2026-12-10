@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 - 10-Dec-2026 — Shared Antrakt UI Sans
+
+- Include Antrakt UI Sans in the Retail and Forever packages so compatible addons can share one copy for multilingual text.
+- Give addons access to the shared font through the catalog, with its stable font ID, file path and script coverage.
+
 ## 1.2.0 - 10-Dec-2026 — Separate kana coverage
 
 - Report kana coverage separately from Japanese interface coverage so compatible addons can keep a selected font for kana and mixed-language text.
