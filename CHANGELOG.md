@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1 - 11-Dec-2026 — Font catalog refresh
+
+- Update the public catalog revision when its font data changes so compatible addons can refresh their cached choices, including Antrakt UI Sans.
+- Update the integration example to reject malformed font IDs and duplicate display names while keeping the current selection.
+- Verify Retail and Forever packages directly against the release source, including the bundled Antrakt UI Sans licenses.
+
 ## 1.3.0 - 10-Dec-2026 — Shared Antrakt UI Sans
 
 - Include Antrakt UI Sans in the Retail and Forever packages so compatible addons can share one copy for multilingual text.
