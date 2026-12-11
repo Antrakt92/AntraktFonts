@@ -33,6 +33,27 @@ class CatalogTests(unittest.TestCase):
                            if line.lower().startswith("## x-curse-project-id:")]
                 self.assertEqual(headers, ["## X-Curse-Project-ID: 1783613"])
 
+    def test_client_tocs_match_except_for_client_specific_headers(self):
+        for retail, forever, different_headers in (
+            ("AntraktFonts.toc", "AntraktFonts_Forever.toc",
+             ("## Interface:", "## Title:", "## X-AntraktFonts-Flavor:")),
+            ("examples/IndependentFonts.toc", "examples/IndependentFonts_Forever.toc",
+             ("## Interface:",)),
+        ):
+            with self.subTest(retail=retail, forever=forever):
+                retail_lines = (ROOT / retail).read_text(encoding="utf-8").splitlines()
+                forever_lines = (ROOT / forever).read_text(encoding="utf-8").splitlines()
+                for header in different_headers:
+                    retail_values = [line for line in retail_lines if line.startswith(header)]
+                    forever_values = [line for line in forever_lines if line.startswith(header)]
+                    self.assertEqual(len(retail_values), 1, header)
+                    self.assertEqual(len(forever_values), 1, header)
+                    self.assertNotEqual(retail_values, forever_values)
+                self.assertEqual(
+                    [line for line in retail_lines if not line.startswith(different_headers)],
+                    [line for line in forever_lines if not line.startswith(different_headers)],
+                )
+
     def test_packager_rejects_wrong_missing_and_duplicate_curseforge_identity(self):
         spec = importlib.util.spec_from_file_location("package_identity", ROOT / "scripts/package.py")
         package = importlib.util.module_from_spec(spec)
@@ -60,6 +81,32 @@ class CatalogTests(unittest.TestCase):
         for name, digest in exported["modules"].items():
             self.assertEqual(GENERATOR.sha((ROOT / "consumer" / name).read_bytes()), digest)
         self.assertEqual(exported["catalogRevision"], self.contract["catalogRevision"])
+
+    def test_provider_revision_depends_only_on_public_catalogue(self):
+        original = GENERATOR.provider_catalog(self.contract)
+        expected_payload = {
+            "formatMajor": self.contract["formatMajor"],
+            "fonts": self.contract["fonts"],
+            "baseline": {
+                **self.contract["baseline"],
+                "path": r"Interface\AddOns\AntraktFonts\fonts\AntraktUISans.ttf",
+            },
+        }
+        self.assertEqual(original, {
+            "catalogRevision": GENERATOR.sha(GENERATOR.canonical(expected_payload)),
+            **expected_payload,
+        })
+
+        private_change = copy.deepcopy(self.contract)
+        private_change.pop("catalogRevision")
+        private_change["messages"]["enUS"]["title"] += "!"
+        private_change["catalogRevision"] = GENERATOR.sha(GENERATOR.canonical(private_change))
+        self.assertNotEqual(private_change["catalogRevision"], self.contract["catalogRevision"])
+        self.assertEqual(GENERATOR.provider_catalog(private_change), original)
+
+        private_change["baseline"]["name"] += " Updated"
+        self.assertNotEqual(GENERATOR.provider_catalog(private_change)["catalogRevision"],
+                            original["catalogRevision"])
 
     def test_metadata_rejects_duplicate_keys_before_receipt_validation(self):
         source = GENERATOR.read_bytes("catalog/fonts.json")
@@ -357,7 +404,8 @@ class CatalogTests(unittest.TestCase):
     def test_lua_api_snapshot_namespace_and_detached_provider_data(self):
         lua = shutil.which("lua5.1")
         self.assertIsNotNone(lua, "Lua 5.1 is required for the runtime contract test")
-        result = subprocess.run([lua, "-"], cwd=ROOT, input=r'''
+        revision = GENERATOR.provider_catalog(self.contract)["catalogRevision"]
+        script = f'local expectedRevision = "{revision}"\n' + r'''
 local checks = 0
 local function check(value) checks = checks + 1; assert(value) end
 local snapshot = assert(loadfile("consumer/AntraktFontCatalog.lua"))()
@@ -367,9 +415,11 @@ local namespace = {}
 local attached = assert(loadfile("consumer/AntraktFontCatalog.lua"))("Example", namespace)
 check(namespace.AntraktFontCatalog == attached)
 check(namespace.fontRuntime == nil)
-assert(loadfile("AntraktFonts_Catalog.lua"))()
+local returned = assert(loadfile("AntraktFonts_Catalog.lua"))()
+check(returned == nil)
 local provider = _G.AntraktFonts.GetCatalog()
-check(provider.formatMajor == 1 and provider.catalogRevision == snapshot.catalogRevision)
+check(provider.formatMajor == 1 and provider.catalogRevision == expectedRevision)
+check(provider.catalogRevision ~= snapshot.catalogRevision)
 check(provider.messages == nil)
 check(provider.baseline.id == snapshot.baseline.id and provider.baseline.sha256 == snapshot.baseline.sha256)
 check(provider.baseline.path == "Interface\\AddOns\\AntraktFonts\\fonts\\AntraktUISans.ttf")
@@ -400,7 +450,8 @@ check(snapshot.baseline.path == nil and snapshot.baseline.file == "AntraktUISans
 for _, link in pairs(snapshot.links) do check(type(link) == "string" and link:match("^https://")) end
 check(snapshot.campaign == "shared-fonts-move-v1")
 print("Lua catalogue contract: " .. checks .. " checks passed")
-'''.encode(), capture_output=True)
+'''
+        result = subprocess.run([lua, "-"], cwd=ROOT, input=script.encode(), capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
         self.assertIn(b"checks passed", result.stdout)
 

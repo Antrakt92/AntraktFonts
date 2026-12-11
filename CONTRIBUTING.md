@@ -14,8 +14,9 @@ and Lua syntax. It installs nothing and invokes no hosted tests.
 
 `python tools/generate.py --check` checks committed catalogue outputs without
 changing them. See `catalog/README.md` for the API and portable consumer modules.
-The baseline recipe in `baseline/` is a separate asset role: consumers carry its
-verified TTF and notices. It is excluded from the optional collection's ZIP.
+The [baseline recipe](baseline/README.md) builds Antrakt UI Sans. Both client
+packages include its verified TTF and licenses. Consumers can use the installed
+copy through the catalogue.
 
 ## Connecting another addon
 

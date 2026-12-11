@@ -1,10 +1,11 @@
 # Antrakt UI Sans baseline
 
-This is the reproducible baseline asset for consumer addons. It is separate
-from the optional 46-font collection and is not automatically included in that
-collection's installable archive. Consumers commit the verified generated TTF
-and all accompanying notices/licenses; their ordinary builds need no sibling
-checkout, fontTools, network access or font regeneration.
+This is the reproducible Antrakt UI Sans asset. Since Antrakt Fonts 1.3.0, both
+installable packages include the verified TTF and its notices and licenses.
+Consumers can use the installed file through `AntraktFonts.GetCatalog().baseline`.
+A consumer that distributes its own copy must include the verified TTF and all
+accompanying notices and licenses. Its ordinary builds need no sibling checkout,
+fontTools, network access or font regeneration.
 
 Build with the exact dependency in `../requirements-build.txt` already available:
 

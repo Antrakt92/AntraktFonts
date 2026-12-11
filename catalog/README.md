@@ -43,7 +43,7 @@ registration module. Once present and loaded, it exposes:
 ```lua
 local catalog = AntraktFonts.GetCatalog()
 -- catalog.formatMajor == 1
--- catalog.catalogRevision is a deterministic SHA256 digest
+-- catalog.catalogRevision is a deterministic SHA-256 digest of the API payload
 -- catalog.fonts is an ordered array of detached records
 -- catalog.baseline is the optional shared Antrakt UI Sans record
 ```
@@ -75,10 +75,11 @@ map or entry means coverage is unknown, including when reading older catalogues.
 Use your renderer's fallback or a readable replacement such as `|` or `...`
 when coverage is missing.
 
-Format 1 permits 1–256 records. IDs are ASCII slugs of at most 64 bytes;
-filenames are ASCII and at most 128 bytes; display names are at most 128 UTF-8
-bytes. ASCII control characters are forbidden. The generator enforces these common
-bounds before producing a catalogue for independently updated consumers.
+Format 1 permits 1–256 records. IDs are lowercase ASCII alphanumeric groups
+separated by single hyphens, with at most 64 bytes total. Filenames are ASCII
+and at most 128 bytes. Display names are unique in the catalogue and use at most
+128 UTF-8 bytes. ASCII control characters are forbidden. The generator enforces
+these rules before producing a catalogue for independently updated consumers.
 
 Keep published IDs and canonical filenames stable across compatible updates.
 Consumers may save a complete path without saving a font ID; an older snapshot
@@ -92,9 +93,10 @@ catalogue. Actual LSM registration and existence/application checks are separate
 Consumers validate bounded fields and formatMajor, coalesce cache refreshes on
 revision changes, and retain their preferences if the provider is unavailable
 or incompatible. Normal LSM names never override an existing registration.
-Compatibility is based on `formatMajor`, not equality with the consumer snapshot's
-revision. A newer compatible catalogue can add faces independently. A changed
-revision invalidates cached catalogues; it is not a reason to reject the provider.
+Compatibility is based on `formatMajor`. The provider's `catalogRevision`
+identifies its public payload, including the baseline record.
+Use it to invalidate cached catalogues when the provider data changes. A newer
+compatible catalogue can add faces independently.
 
 ## Optional migration utilities
 
@@ -110,6 +112,10 @@ to `namespace.AntraktFontCatalog` from `local _, namespace = ...` and returns
 the same table for standalone fixtures. It creates no global snapshot and does
 not assign `fontRuntime`. It contains provider metadata plus `retiredFonts`,
 `baseline`, `campaign`, `messages`, and nullable `links`.
+
+The snapshot and `consumer/files.json` share a `catalogRevision` that identifies
+the full migration snapshot. The running provider has its own revision for
+the data returned by `GetCatalog()`.
 
 `baseline.file` is only `AntraktUISans.ttf`; the consumer resolves its own
 `Interface/AddOns/<consumer>/fonts/` path, independently of the optional provider.
