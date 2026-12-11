@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 from zipfile import ZipFile
 
-from package import FLAVORS, archive_set, validate_version
+from package import FLAVORS, MEMBER_ATTRIBUTES, MEMBER_SYSTEM, archive_inputs, validate_version
 
 
 def verify_release_assets(release, tag, download):
@@ -23,26 +23,27 @@ def verify_release_assets(release, tag, download):
         raise ValueError("GitHub release contains unexpected or duplicate ZIP assets")
 
     clients = tuple(client_by_name[asset["name"]] for asset in assets)
-    expected = archive_set(clients, version)
-    for asset, client in zip(assets, clients):
-        name, file_id = asset["name"], asset["id"]
-        if asset["state"] != "uploaded" or type(file_id) is not int or file_id <= 0:
-            raise ValueError(f"GitHub release asset is not ready: {name}")
-        data = download(file_id)
-        digest = "sha256:" + hashlib.sha256(data).hexdigest()
-        if len(data) != asset["size"] or digest != asset["digest"]:
-            raise ValueError(f"{name} does not match the GitHub release event")
-        # Compare members so zlib differences between build machines are harmless.
-        with ZipFile(io.BytesIO(expected[client][0])) as source, ZipFile(io.BytesIO(data)) as uploaded:
-            if sorted(entry.orig_filename for entry in uploaded.infolist()) != sorted(source.namelist()):
-                raise ValueError(f"{name} has unexpected file inventory")
-            for entry in source.infolist():
-                member = entry.filename
-                received = uploaded.getinfo(member)
-                if (received.create_system, received.external_attr) != (entry.create_system, entry.external_attr):
-                    raise ValueError(f"{name}/{member} has unexpected file attributes")
-                if received.file_size != entry.file_size or uploaded.read(received) != source.read(entry):
-                    raise ValueError(f"{name}/{member} differs from tagged source")
+    with archive_inputs(clients, version) as (expected, _):
+        for asset, client in zip(assets, clients):
+            name, file_id = asset["name"], asset["id"]
+            if asset["state"] != "uploaded" or type(file_id) is not int or file_id <= 0:
+                raise ValueError(f"GitHub release asset is not ready: {name}")
+            data = download(file_id)
+            digest = "sha256:" + hashlib.sha256(data).hexdigest()
+            if len(data) != asset["size"] or digest != asset["digest"]:
+                raise ValueError(f"{name} does not match the GitHub release event")
+            # Compare uncompressed members so build-machine zlib differences are harmless.
+            with ZipFile(io.BytesIO(data)) as uploaded:
+                if sorted(entry.orig_filename for entry in uploaded.infolist()) != sorted(expected[client]):
+                    raise ValueError(f"{name} has unexpected file inventory")
+                for member, tagged_bytes in expected[client].items():
+                    received = uploaded.getinfo(member)
+                    if (received.create_system, received.external_attr) != (MEMBER_SYSTEM, MEMBER_ATTRIBUTES):
+                        raise ValueError(f"{name}/{member} has unexpected file attributes")
+                    if received.file_size != len(tagged_bytes) or uploaded.read(received) != tagged_bytes:
+                        raise ValueError(f"{name}/{member} differs from tagged source")
+    for asset in assets:
+        name = asset["name"]
         print(f"Verified tagged source and release digest for {name}")
 
 

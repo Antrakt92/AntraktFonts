@@ -292,17 +292,28 @@ class PackageTests(unittest.TestCase):
             self.assertEqual(forever.read_bytes(), b"competing archive")
 
     def test_changed_font_binary_hash_is_rejected(self):
-        # No source file is modified: simulate one failed binary digest.
-        original = PACKAGE.sha
-        calls = 0
-        def mutate(data):
-            nonlocal calls
-            calls += 1
-            if calls == 1:
-                return "0" * 64
-            return original(data)
-        with patch.object(PACKAGE, "sha", side_effect=mutate), self.assertRaises(ValueError):
-            PACKAGE.read_inventory()
+        original = Path.read_bytes
+        font = ROOT / "fonts/DejaVuSans.ttf"
+
+        def read(path):
+            data = original(path)
+            return data + b"changed" if path == font else data
+
+        with patch.object(Path, "read_bytes", read):
+            with self.assertRaisesRegex(ValueError, "Font binary differs from provenance"):
+                PACKAGE.archive_bytes("retail", "0.0.0", fixture=True)
+
+    def test_baseline_license_change_is_rejected_without_rebuilding_the_font(self):
+        original = Path.read_bytes
+        license_file = ROOT / "baseline/licenses/NotoSans-OFL.txt"
+
+        def read(path):
+            data = original(path)
+            return data + b"\nChanged license content\n" if path == license_file else data
+
+        with patch.object(Path, "read_bytes", read):
+            with self.assertRaisesRegex(ValueError, "Changed baseline license: licenses/NotoSans-OFL.txt"):
+                PACKAGE.archive_bytes("retail", "0.0.0", fixture=True)
 
     def test_font_changed_after_digest_check_cannot_enter_archive(self):
         original = PACKAGE.safe_file
@@ -321,6 +332,21 @@ class PackageTests(unittest.TestCase):
 
         with patch.object(PACKAGE, "safe_file", side_effect=source), self.assertRaises(ValueError):
             PACKAGE.archive_bytes("retail", "0.0.0", fixture=True)
+
+    def test_inventory_uses_the_same_font_bytes_it_validated(self):
+        source = "fonts/DejaVuSans.ttf"
+        original = (ROOT / source).read_bytes()
+        reads = 0
+
+        def read(path):
+            nonlocal reads
+            if path == source:
+                reads += 1
+                return original if reads == 1 else b"Changed after validation"
+            return (ROOT / path).read_bytes()
+
+        self.assertEqual(PACKAGE.read_inventory(read_source=read)[source], original)
+        self.assertEqual(reads, 1)
 
     def test_archive_requires_every_toc_load_target(self):
         snapshots = PACKAGE.read_inventory()

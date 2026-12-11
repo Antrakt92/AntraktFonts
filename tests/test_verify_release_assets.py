@@ -1,5 +1,6 @@
 """Verify that release assets carry the exact runtime bytes from the tag."""
 
+from contextlib import nullcontext
 import hashlib
 import io
 from pathlib import Path
@@ -38,7 +39,8 @@ class ReleaseAssetTests(unittest.TestCase):
                 "digest": digest or "sha256:" + hashlib.sha256(actual).hexdigest(),
             }],
         }
-        with patch.object(VERIFY, "archive_set", return_value={"retail": (self.expected, {})}) as build:
+        tagged_members = {"AntraktFonts/" + name: data for name, data in self.entries}
+        with patch.object(VERIFY, "archive_inputs", return_value=nullcontext(({"retail": tagged_members}, {}))) as build:
             VERIFY.verify_release_assets(release, self.tag, lambda file_id: actual)
             build.assert_called_once_with(("retail",), "1.2.3")
 

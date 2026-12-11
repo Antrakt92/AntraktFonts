@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from functools import cache
 import hashlib
 import io
 import json
@@ -20,6 +22,13 @@ FLAVORS = {
     "retail": ("AntraktFonts.toc", "120107"),
     "forever": ("AntraktFonts_Forever.toc", "16001"),
 }
+MEMBER_ROOT = "AntraktFonts/"
+MEMBER_SYSTEM = 3
+MEMBER_ATTRIBUTES = 0o100644 << 16
+BASELINE_LICENSES = (
+    "licenses/Apache-2.0.txt", "licenses/Droid-NOTICE.txt",
+    "licenses/Droid-README.txt", "licenses/NotoSans-OFL.txt",
+)
 
 
 def sha(data: bytes) -> str:
@@ -94,12 +103,29 @@ def validate_toc(text: str, flavor: str, interface: str) -> list[str]:
 
 def read_inventory(root: Path = ROOT, *, read_source: Callable[[str], bytes] | None = None) -> dict[str, bytes]:
     """Read and validate the exact bytes to archive, excluding the client TOC."""
+    root = root.resolve(strict=True)
+
+    @cache
     def read(path: str) -> bytes:
         return read_source(path) if read_source is not None else safe_file(root, path).read_bytes()
 
-    font_manifest = json.loads(read("catalog/fonts.json").decode("utf-8"))
-    lib_manifest = json.loads(read("catalog/libraries.json").decode("utf-8"))
-    if font_manifest["schemaVersion"] != 1 or lib_manifest["schemaVersion"] != 1:
+    generator_path = "tools/generate.py"
+    generator = ModuleType("antrakt_generate")
+    generator.__file__ = str(root / generator_path)
+    # Execute the checked source bytes without consulting or creating an import cache.
+    exec(compile(read(generator_path), generator.__file__, "exec"), vars(generator))
+    for path, expected in generator.outputs(read).items():
+        relative = path.relative_to(root).as_posix()
+        if read(relative) != expected:
+            raise ValueError(f"Generated source differs: {relative}")
+
+    def metadata(path: str) -> dict:
+        return generator.decode_metadata(read(path), path)
+
+    font_manifest = metadata("catalog/fonts.json")
+    lib_manifest = metadata("catalog/libraries.json")
+    baseline_materials = metadata("baseline/sources.json")
+    if lib_manifest["schemaVersion"] != 1 or baseline_materials["schemaVersion"] != 1:
         raise ValueError("Unsupported package source manifest")
     snapshots = {}
 
@@ -110,23 +136,23 @@ def read_inventory(root: Path = ROOT, *, read_source: Callable[[str], bytes] | N
 
     for path in ("AntraktFonts.lua", "AntraktFonts_Catalog.lua", "LICENSE", "THIRD-PARTY-NOTICES.md", "CHANGELOG.md", "media/antrakt-fonts-addon.png"):
         snapshot(path)
-    baseline = json.loads(read("baseline/build.json").decode("utf-8"))
-    baseline_face = read("baseline/AntraktUISans.ttf")
-    if sha(baseline_face) != baseline["sha256"]:
-        raise ValueError("Antrakt UI Sans differs from its pinned build receipt")
-    snapshots["fonts/AntraktUISans.ttf"] = baseline_face
-    for path in ("NOTICE.txt", "licenses/Apache-2.0.txt", "licenses/Droid-NOTICE.txt",
-                 "licenses/Droid-README.txt", "licenses/NotoSans-OFL.txt"):
-        snapshots["LICENSES/AntraktUISans/" + path] = read("baseline/" + path)
+    snapshots["fonts/AntraktUISans.ttf"] = read("baseline/AntraktUISans.ttf")
+    snapshots["LICENSES/AntraktUISans/NOTICE.txt"] = read("baseline/NOTICE.txt")
+    licenses = [entry for entry in baseline_materials["materials"] if entry["path"] in BASELINE_LICENSES]
+    license_hashes = {entry["path"]: entry["sha256"] for entry in licenses}
+    if license_hashes.keys() != set(BASELINE_LICENSES) or len(licenses) != len(BASELINE_LICENSES):
+        raise ValueError("Expected one provenance record for each packaged baseline license")
+    for path in BASELINE_LICENSES:
+        data = read("baseline/" + path)
+        if sha(data) != license_hashes[path]:
+            raise ValueError(f"Changed baseline license: {path}")
+        snapshots["LICENSES/AntraktUISans/" + path] = data
     notice = snapshots["THIRD-PARTY-NOTICES.md"].decode("utf-8")
     for font in font_manifest["fonts"]:
         for path in (font["path"], font["licenseFile"]):
             if path not in notice:
                 raise ValueError(f"Missing font notice: {path}")
-        if sha(snapshot(font["path"])).upper() != font["sha256"]:
-            raise ValueError(f"Changed font binary: {font['path']}")
-        if normalized_text_hash(snapshot(font["licenseFile"])).upper() != font["licenseSha256"]:
-            raise ValueError(f"Changed font license: {font['licenseFile']}")
+            snapshot(path)
     for lib in lib_manifest["libraries"]:
         if normalized_text_hash(snapshot(lib["Path"])).upper() != lib["RuntimeSha256"]:
             raise ValueError(f"Changed bundled library: {lib['Path']}")
@@ -154,9 +180,11 @@ def read_inventory(root: Path = ROOT, *, read_source: Callable[[str], bytes] | N
     return snapshots
 
 
-def archive_set(
+@contextmanager
+def archive_inputs(
     flavors: tuple[str, ...], version: str, *, fixture: bool = False, root: Path = ROOT
-) -> dict[str, tuple[bytes, dict]]:
+) -> Iterator[tuple[dict[str, dict[str, bytes]], dict[str, bytes]]]:
+    """Provide validated installable files and unexpanded TOCs from one source snapshot."""
     validate_version(version, fixture)
     if not flavors or len(set(flavors)) != len(flavors) or any(flavor not in FLAVORS for flavor in flavors):
         raise ValueError("Select distinct known client flavors")
@@ -168,52 +196,53 @@ def archive_set(
             source_snapshot[path] = safe_file(root, path).read_bytes()
         return source_snapshot[path]
 
-    generator_path = "tools/generate.py"
-    generator = ModuleType("antrakt_generate")
-    generator.__file__ = str(root / generator_path)
-    # Execute the checked source bytes without consulting or creating an import cache.
-    exec(compile(read_source(generator_path), generator.__file__, "exec"), vars(generator))
-    generated = generator.outputs(read_source)
-    library_manifest = "catalog/libraries.json"
-    generator.decode_metadata(read_source(library_manifest), library_manifest)
     snapshots = read_inventory(root, read_source=read_source)
-    for path, expected in generated.items():
-        relative = path.relative_to(root).as_posix()
-        actual = read_source(relative)
-        if actual != expected:
-            raise ValueError(f"Generated source differs: {relative}")
     if not fixture:
         heading = re.search(r"^##[ \t]+([^\r\n]+)", snapshots["CHANGELOG.md"].decode("utf-8"), re.MULTILINE)
         if not heading or not re.fullmatch(re.escape(version) + r"(?: - .+)?", heading[1]):
             raise ValueError("Requested version must match the first release heading in CHANGELOG.md")
-    tocs = {FLAVORS[flavor][0]: read_source(FLAVORS[flavor][0]) for flavor in flavors}
-    archives = {
-        flavor: build_archive(flavor, version, fixture, snapshots, tocs[FLAVORS[flavor][0]])
-        for flavor in flavors
-    }
+    tocs, members = {}, {}
+    common = {MEMBER_ROOT + path: data for path, data in snapshots.items()}
+    for flavor in flavors:
+        toc_path, interface = FLAVORS[flavor]
+        toc = read_source(toc_path)
+        text = toc.decode("utf-8")
+        for entry in validate_toc(text, flavor, interface):
+            if entry not in snapshots:
+                raise ValueError(f"TOC references missing archive file: {entry}")
+        tocs[flavor] = toc
+        members[flavor] = {**common, MEMBER_ROOT + "AntraktFonts.toc": text.replace("@project-version@", version).encode()}
+    yield members, tocs
     for source, expected in source_snapshot.items():
         if safe_file(root, source).read_bytes() != expected:
             raise ValueError(f"Source changed during packaging: {source}")
+
+
+def archive_set(
+    flavors: tuple[str, ...], version: str, *, fixture: bool = False, root: Path = ROOT
+) -> dict[str, tuple[bytes, dict]]:
+    with archive_inputs(flavors, version, fixture=fixture, root=root) as (members, tocs):
+        common_hashes = {
+            name.removeprefix(MEMBER_ROOT): sha(data)
+            for name, data in members[flavors[0]].items() if name != MEMBER_ROOT + "AntraktFonts.toc"
+        }
+        archives = {}
+        for flavor in flavors:
+            hashes = {**common_hashes, "AntraktFonts.toc": sha(tocs[flavor])}
+            receipt = sha(json.dumps(hashes, sort_keys=True, separators=(",", ":")).encode())
+            archives[flavor] = build_archive(flavor, version, fixture, members[flavor], receipt)
     return archives
 
 
 def build_archive(
-    flavor: str, version: str, fixture: bool, snapshots: dict[str, bytes], toc: bytes
+    flavor: str, version: str, fixture: bool, entries: dict[str, bytes], source_receipt: str
 ) -> tuple[bytes, dict]:
-    interface = FLAVORS[flavor][1]
-    text = toc.decode("utf-8")
-    for entry in validate_toc(text, flavor, interface):
-        if entry not in snapshots:
-            raise ValueError(f"TOC references missing archive file: {entry}")
-    entries = {**snapshots, "AntraktFonts.toc": toc}
-    source_receipt = sha(json.dumps({name: sha(data) for name, data in entries.items()}, sort_keys=True, separators=(",", ":")).encode())
-    entries["AntraktFonts.toc"] = text.replace("@project-version@", version).encode()
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
         for name, data in sorted(entries.items()):
-            entry = zipfile.ZipInfo("AntraktFonts/" + name, date_time=(2000, 1, 1, 0, 0, 0))
-            entry.create_system = 3
-            entry.external_attr = 0o100644 << 16
+            entry = zipfile.ZipInfo(name, date_time=(2000, 1, 1, 0, 0, 0))
+            entry.create_system = MEMBER_SYSTEM
+            entry.external_attr = MEMBER_ATTRIBUTES
             entry.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(entry, data, compresslevel=6)
     data = output.getvalue()
