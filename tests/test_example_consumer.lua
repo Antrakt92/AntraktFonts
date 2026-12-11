@@ -194,11 +194,18 @@ api.SelectMedia('External without provider')
 check(api.Resolve()=='Interface\\AddOns\\External\\Own.ttf','LSM route works independently of the provider API')
 load(env,'AntraktFonts_Catalog.lua');local valid=env.AntraktFonts.GetCatalog()
 api.SelectCatalog(valid.fonts[1].id)
+for _,invalidID in ipairs({'-face','face-','face--next'})do
+    check(not api.SelectCatalog(invalidID) and api.key==valid.fonts[1].id,
+        'invalid slug is rejected without changing the selection: '..invalidID)
+end
 for _,mutate in ipairs({
     function(value)value.formatMajor=2 end,
     function(value)value.catalogRevision='unbounded or unsupported revision' end,
     function(value)value.fonts={} end,
     function(value)value.fonts[2].id=value.fonts[1].id end,
+    function(value)value.fonts[2].id='face-' end,
+    function(value)value.fonts[2].id='face--next' end,
+    function(value)value.fonts[2].name=value.fonts[1].name end,
     function(value)value.fonts[1].path='Interface\\AddOns\\Other\\Font.ttf' end,
     function(value)value.fonts[1].hangul='true' end,
     function(value)value.fonts[1].latinLocales={unknown=true} end,
@@ -206,7 +213,8 @@ for _,mutate in ipairs({
 })do
     local damaged=clone(valid);mutate(damaged)
     env.AntraktFonts={GetCatalog=function()return damaged end};api.Refresh()
-    check(api.Resolve()==ns.fallbackFont and api.key==valid.fonts[1].id,'malformed format-one metadata preserves preference and fallback')
+    check(api.Resolve()==ns.fallbackFont and api.key==valid.fonts[1].id and api.revision==nil and #api.ListCatalog()==0,
+        'malformed format-one metadata discards the catalog and preserves preference and fallback')
 end
 env.AntraktFonts={GetCatalog=function()error('unavailable provider')end};api.Refresh()
 check(api.Resolve()==ns.fallbackFont,'provider exceptions preserve own fallback')

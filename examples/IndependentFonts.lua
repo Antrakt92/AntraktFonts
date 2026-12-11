@@ -18,6 +18,10 @@ end
 local function text(value, limit)
     return clean(value,'string') and #value > 0 and #value <= limit and not value:find('[%c\127]')
 end
+local function fontID(value)
+    return text(value,64) and value:match('^[a-z0-9][a-z0-9%-]*$')
+        and value:sub(-1) ~= '-' and not value:find('--',1,true)
+end
 assert(text(fallback,1024), 'Provide a tested fallbackFont for your own interface language')
 local function plain(value) return clean(value,'table') and getmetatable(value) == nil end
 local function supports(font)
@@ -43,11 +47,11 @@ local function readCatalog()
         if count > 256 or not clean(key,'number') or key % 1 ~= 0 or key < 1 or key > 256 then return nil end
     end
     if count == 0 then return nil end
-    local list, ids, files = {}, {}, {}
+    local list, ids, names, files = {}, {}, {}, {}
     for index = 1,count do
         local font = catalog.fonts[index]
-        if not plain(font) or not text(font.id,64) or not font.id:match('^[a-z0-9][a-z0-9%-]*$')
-            or ids[font.id] or not text(font.name,128) or not text(font.file,128)
+        if not plain(font) or not fontID(font.id) or ids[font.id]
+            or not text(font.name,128) or names[font.name] or not text(font.file,128)
             or not font.file:match('^[A-Za-z0-9_.%-]+%.[to]tf$') or files[font.file:lower()]
             or font.path ~= 'Interface\\AddOns\\AntraktFonts\\fonts\\' .. font.file
             or not text(font.sha256,64) or #font.sha256 ~= 64 or not font.sha256:match('^[a-f0-9]+$') then return nil end
@@ -67,7 +71,7 @@ local function readCatalog()
                 copy.latinLocales[code] = true
             end
         end
-        ids[font.id], files[font.file:lower()] = copy, true
+        ids[font.id], names[font.name], files[font.file:lower()] = copy, true, true
         list[#list+1] = copy
     end
     return list,ids,catalog.catalogRevision
@@ -89,7 +93,7 @@ function choices.SelectMedia(name)
     return true
 end
 function choices.SelectCatalog(id)
-    if not text(id,64) or not id:match('^[a-z0-9][a-z0-9%-]*$') then return false end
+    if not fontID(id) then return false end
     choices.kind, choices.key = 'catalog',id
     return true
 end
