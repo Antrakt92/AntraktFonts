@@ -10,7 +10,7 @@ licenses permit the applicable modification, replacement and debugging rights.
 The shared fallback at `fonts/AntraktUISans.ttf` combines Noto Sans and Droid
 Sans Fallback Legacy. The package includes its attribution and licenses in
 `LICENSES/AntraktUISans/`. The source files and reproducible build follow the
-[baseline recipe](baseline/README.md).
+[baseline recipe](https://github.com/Antrakt92/AntraktFonts/tree/main/baseline).
 
 ## Font collection
 

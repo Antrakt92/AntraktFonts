@@ -25,6 +25,7 @@ FLAVORS = {
 MEMBER_ROOT = "AntraktFonts/"
 MEMBER_SYSTEM = 3
 MEMBER_ATTRIBUTES = 0o100644 << 16
+BASELINE_NOTICE_SHA256 = "18ecbba4f47b263bca89d5dc340010db786ba5c1f7eeb1eeaa7f8d0e81234c03"
 BASELINE_LICENSES = (
     "licenses/Apache-2.0.txt", "licenses/Droid-NOTICE.txt",
     "licenses/Droid-README.txt", "licenses/NotoSans-OFL.txt",
@@ -137,7 +138,10 @@ def read_inventory(root: Path = ROOT, *, read_source: Callable[[str], bytes] | N
     for path in ("AntraktFonts.lua", "AntraktFonts_Catalog.lua", "LICENSE", "THIRD-PARTY-NOTICES.md", "CHANGELOG.md", "media/antrakt-fonts-addon.png"):
         snapshot(path)
     snapshots["fonts/AntraktUISans.ttf"] = read("baseline/AntraktUISans.ttf")
-    snapshots["LICENSES/AntraktUISans/NOTICE.txt"] = read("baseline/NOTICE.txt")
+    baseline_notice = read("baseline/NOTICE.txt")
+    if sha(baseline_notice) != BASELINE_NOTICE_SHA256:
+        raise ValueError("Changed baseline attribution notice")
+    snapshots["LICENSES/AntraktUISans/NOTICE.txt"] = baseline_notice
     licenses = [entry for entry in baseline_materials["materials"] if entry["path"] in BASELINE_LICENSES]
     license_hashes = {entry["path"]: entry["sha256"] for entry in licenses}
     if license_hashes.keys() != set(BASELINE_LICENSES) or len(licenses) != len(BASELINE_LICENSES):

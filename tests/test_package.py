@@ -303,6 +303,17 @@ class PackageTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Font binary differs from provenance"):
                 PACKAGE.archive_bytes("retail", "0.0.0", fixture=True)
 
+    def test_baseline_notice_change_is_rejected_without_rebuilding_the_font(self):
+        notice_path = ROOT / "baseline/NOTICE.txt"
+        read_bytes = Path.read_bytes
+
+        def read(path):
+            return b"" if path == notice_path else read_bytes(path)
+
+        with patch.object(Path, "read_bytes", read):
+            with self.assertRaisesRegex(ValueError, "Changed baseline attribution notice"):
+                PACKAGE.archive_bytes("retail", "0.0.0", fixture=True)
+
     def test_baseline_license_change_is_rejected_without_rebuilding_the_font(self):
         original = Path.read_bytes
         license_file = ROOT / "baseline/licenses/NotoSans-OFL.txt"

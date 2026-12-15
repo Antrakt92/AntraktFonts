@@ -4,7 +4,8 @@ It combines Noto Sans with the complementary character coverage of
 Droid Sans Fallback Legacy. Noto glyphs win overlapping Unicode assignments.
 Droid hints are removed before scaling its outlines from 256 to 1000 UPEM.
 Font layout tables are merged and the font is renamed. The build preserves
-the conservative merged metrics. See README.md and sources.json.
+the conservative merged metrics.
+Build and provenance: https://github.com/Antrakt92/AntraktFonts/tree/main/baseline
 
 Noto Sans:
 Copyright 2015-2021 Google LLC. All Rights Reserved.
