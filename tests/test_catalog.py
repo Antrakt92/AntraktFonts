@@ -300,6 +300,19 @@ class CatalogTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         GENERATOR.build_contract()
 
+    def test_message_templates_reject_a_trailing_percent(self):
+        path = "catalog/messages.json"
+        for field in ("selectedMissing", "downloadReduction"):
+            source = GENERATOR.read_json(path)
+            source["locales"]["enUS"][field] += " 99%"
+            changed = GENERATOR.canonical(source)
+
+            def read_fixture(filename):
+                return changed if filename == path else GENERATOR.read_bytes(filename)
+
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "Unexpected message placeholders"):
+                GENERATOR.build_contract(read_fixture)
+
     def test_not_loaded_guidance_is_localized_and_bounded(self):
         for locale, values in self.contract["messages"].items():
             with self.subTest(locale=locale):

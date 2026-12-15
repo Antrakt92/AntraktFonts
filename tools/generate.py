@@ -189,7 +189,7 @@ def build_contract(read_source: Callable[[str], bytes] | None = None) -> dict:
         if set(values) != MESSAGE_KEYS or not all(clean_text(value, 1024) for value in values.values()):
             raise ValueError(f"Invalid font-transition messages: {locale}")
         for key, text in values.items():
-            placeholders = re.findall(r"%.", text)
+            placeholders = re.findall(r"%(?:.|$)", text)
             if placeholders != (["%s"] if key in ("selectedMissing", "downloadReduction") else []):
                 raise ValueError(f"Unexpected message placeholders: {locale}/{key}")
     links = metadata("catalog/distribution.json")
