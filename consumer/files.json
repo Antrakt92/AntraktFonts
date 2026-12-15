@@ -3,7 +3,7 @@
   "catalogRevision": "de767f8b48e798c39d150a75e3cf1ac66e88fc451bd276667d63bcd9bf5b0158",
   "modules": {
     "AntraktFontCatalog.lua": "e33d7bf6710192dec3396c9f7b5fedb2d1ecb0815cbe5d9c01372ba88b3647bf",
-    "AntraktFontNotice.lua": "16f46d29c8476c25ceccb39a71e7de655f45f40e55b2a04bb5b0903692b5b6ff"
+    "AntraktFontNotice.lua": "25e658f93c2fda5ae87bdf0641e408018b0bd13ac59cffd34381cae6a7b5a52b"
   },
   "baseline": {
     "id": "antrakt-ui-sans",

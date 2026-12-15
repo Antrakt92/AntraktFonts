@@ -129,8 +129,10 @@ check those bytes; they keep private UI adapters and SavedVariables ownership.
 The snapshot does not implement UI, profile migration or notice persistence.
 
 Register each consumer with its own campaign state and `canShow`, `show`,
-`dismiss`, and `acknowledge` callbacks. `RequestShow()` schedules an automatic
-pending notice; `RequestInfo(owner)` explicitly opens contextual help through
+and `acknowledge` callbacks. Supply `dismiss` when the coordinator can hide
+the host's visible window. The host should keep the window hidden through
+cleanup and signal its usual OnHide suspension. `RequestShow()` checks for
+a pending automatic notice. `RequestInfo(owner)` explicitly opens contextual help through
 the same ownership token, including for fresh or acknowledged accounts. Opening
 or hiding a window never acknowledges it. An explicit confirmation persists each
 participant's own data; failed writes may retry on a later normal lifecycle event.

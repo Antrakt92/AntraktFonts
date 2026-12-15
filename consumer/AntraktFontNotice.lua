@@ -115,15 +115,16 @@ local function createCoordinator()
             or type(callbacks) ~= "table" then return false end
         local state = rawget(callbacks, "state")
         if state ~= nil and state ~= "fresh" and state ~= "acknowledged" then return false end
-        if type(rawget(callbacks, "canShow")) ~= "function"
-            or type(rawget(callbacks, "show")) ~= "function"
-            or type(rawget(callbacks, "acknowledge")) ~= "function"
-            or (rawget(callbacks, "dismiss") ~= nil
-                and type(rawget(callbacks, "dismiss")) ~= "function") then return false end
+        local canShow = rawget(callbacks, "canShow")
+        local show = rawget(callbacks, "show")
+        local acknowledge = rawget(callbacks, "acknowledge")
+        local dismiss = rawget(callbacks, "dismiss")
+        if type(canShow) ~= "function" or type(show) ~= "function"
+            or type(acknowledge) ~= "function"
+            or (dismiss ~= nil and type(dismiss) ~= "function") then return false end
         participants[owner] = {
-            state = state, canShow = callbacks.canShow,
-            show = callbacks.show, acknowledge = callbacks.acknowledge,
-            dismiss = callbacks.dismiss,
+            state = state, canShow = canShow, show = show,
+            acknowledge = acknowledge, dismiss = dismiss,
         }
         if state == "acknowledged" then acknowledged = true end
         if active and (active.owner == owner or (state == "acknowledged" and not active.manual)) then

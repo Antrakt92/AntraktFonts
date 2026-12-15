@@ -545,4 +545,15 @@ do
     check(not coordinator:RequestShow() and peer.shows == 0, "readiness cannot bypass a late acknowledgement")
 end
 
+do
+    local _, load = environment()
+    local coordinator = load().GetCoordinator()
+    local callbacks = setmetatable(participant("fresh"):callbacks(), {
+        __index = function(_, field) error("registration accessed missing field " .. field) end,
+    })
+    callbacks.dismiss = nil
+    check(coordinator:Register("A", callbacks), "registration reads optional callbacks without invoking metatables")
+    check(coordinator:RequestInfo("A"), "valid callbacks work without optional dismiss")
+end
+
 print("Notice coordinator: " .. checks .. " checks passed")
