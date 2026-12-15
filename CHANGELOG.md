@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.2 - 15-Dec-2026 — Font notices and integration fixes
+
+- Verify the Antrakt UI Sans attribution in both packages and link to its build recipe from the packaged notices.
+- Fix the shared notice module so addons can register callbacks without providing a dismiss handler.
+- Catch malformed translation placeholders before generating the shared messages.
+- Clarify which addons can load without the font collection and how the integration example filters fonts.
+
 ## 1.3.1 - 11-Dec-2026 — Font catalog refresh
 
 - Update the public catalog revision when its font data changes so compatible addons can refresh their cached choices, including Antrakt UI Sans.
