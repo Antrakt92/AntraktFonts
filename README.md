@@ -51,11 +51,11 @@ ZIPs are not installable packages.
   <img src="media/addon-list.png" alt="Antrakt Fonts enabled under Antrakt92 in the AddOns list" width="412">
 </p>
 
-When StatsPro or Do You Need It? lists Antrakt Fonts as a required dependency,
-CurseForge can fetch the matching collection as part of that installation. One copy
-serves both addons in the same client. For manual ZIP or Wago installs, install
-the collection separately. Both addons keep a readable default font when the
-collection is missing.
+CurseForge can install the matching collection automatically when an addon
+declares it as a required download. One copy serves both addons in the same
+client. For manual ZIP or Wago installs, install the collection separately.
+StatsPro can still use the game's fonts without the collection. Do You Need It?
+requires Antrakt Fonts to be installed and enabled before it can load.
 
 Choose your font in the addon that uses it. Antrakt Fonts has no settings window
 and does not change the game's fonts. It works without StatsPro or Do You Need

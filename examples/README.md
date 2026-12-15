@@ -68,6 +68,8 @@ The namespace can supply `fallbackFont`, `outputLocale` and `OnFontsChanged`
 before the file loads. Its default fallback is the client's `STANDARD_TEXT_FONT`;
 replace it with a font you have tested for your own UI. For a different output
 language, call `SetLocale(locale, readableFallback)` with a suitable fallback.
+This changes catalog filtering. The library route still follows the game's
+locale and any LibSharedMedia global override.
 
 The example's `FontChoices.SelectMedia(name)` and `SelectCatalog(id)` change only
 its in-memory choice. `Resolve()` returns the chosen path or fallback without
