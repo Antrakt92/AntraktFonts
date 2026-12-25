@@ -5,6 +5,10 @@ font settings and renderer when Antrakt Fonts is absent. Neither route requires
 StatsPro or DoYouNeedIt, copying the collection, our baseline, migration aliases,
 a catalog snapshot, or the shared notice coordinator. No UI toolkit is required.
 
+For optional language and text checks, role filters and the comparison window,
+see [Finding and comparing fonts](../catalog/README.md#finding-and-comparing-fonts).
+Keep a normal font selection route for players using an older provider.
+
 ## Standard LibSharedMedia route
 
 If your addon already uses LibSharedMedia-3.0, the enabled Antrakt Fonts addon

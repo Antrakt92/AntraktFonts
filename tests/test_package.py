@@ -46,7 +46,7 @@ class PackageTests(unittest.TestCase):
                 expected.add("AntraktFonts/AntraktFonts.toc")
                 self.assertEqual(set(archive.namelist()), expected)
                 self.assertEqual(len(archive.namelist()), len(expected))
-                self.assertEqual(len(expected), 100)
+                self.assertEqual(len(expected), 108)
                 self.assertEqual(archive.testzip(), None)
                 self.assertEqual(archive.read("AntraktFonts/fonts/AntraktUISans.ttf"),
                                  (ROOT / "baseline/AntraktUISans.ttf").read_bytes())

@@ -70,13 +70,13 @@ local function client(locale, missing, occupied, expectedCount)
             check(paths[name] ~= nil, "standard LSM keeps both regional forms on zhTW: " .. name)
         end
     end
-    check(#env.AntraktFonts.GetCatalog().fonts == 46, "metadata remains available without new registrations")
+    check(#env.AntraktFonts.GetCatalog().fonts == 50, "metadata remains available without new registrations")
 end
 
 -- Both archive flavors ship this same runtime. Package tests check each TOC.
 local locales = {
-    { "enUS", 46 }, { "deDE", 41 }, { "esES", 41 }, { "esMX", 41 }, { "frFR", 41 },
-    { "itIT", 40 }, { "ptBR", 40 }, { "ruRU", 35 }, { "zhCN", 4 }, { "zhTW", 4 }, { "koKR", 2 },
+    { "enUS", 50 }, { "deDE", 45 }, { "esES", 45 }, { "esMX", 45 }, { "frFR", 45 },
+    { "itIT", 44 }, { "ptBR", 44 }, { "ruRU", 39 }, { "zhCN", 4 }, { "zhTW", 4 }, { "koKR", 2 },
 }
 for _, locale in ipairs(locales) do
     client(locale[1], false, false, locale[2])
@@ -88,5 +88,5 @@ local withoutLibrary = setmetatable({}, { __index = _G })
 withoutLibrary._G = withoutLibrary
 load(withoutLibrary, "AntraktFonts_Catalog.lua")
 load(withoutLibrary, "AntraktFonts.lua")
-check(#withoutLibrary.AntraktFonts.GetCatalog().fonts == 46, "metadata API does not depend on media registration")
+check(#withoutLibrary.AntraktFonts.GetCatalog().fonts == 50, "metadata API does not depend on media registration")
 print("Actual shared-media provider: " .. checks .. " checks passed")

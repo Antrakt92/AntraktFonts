@@ -102,11 +102,17 @@ def build_contract(read_source: Callable[[str], bytes] | None = None) -> dict:
         raise ValueError("Font provenance differs from its reviewed import receipt")
     if source["schemaVersion"] != 1 or len(source["fonts"]) != receipt["fontCount"]:
         raise ValueError("Unsupported source catalogue")
+    additions = metadata("catalog/additions.json")
+    if additions.get("schemaVersion") != 1 or not isinstance(additions.get("fonts"), list):
+        raise ValueError("Invalid additional font manifest")
+    faces = source["fonts"] + additions["fonts"]
+    if len(faces) > 256:
+        raise ValueError("Font catalogue must contain 1 to 256 records")
     retired = source["retiredFonts"]
     if not isinstance(retired, dict):
         raise ValueError("Invalid retired font map")
     records, identities, filenames, names = [], set(), {}, set()
-    for font in source["fonts"]:
+    for font in faces:
         identity = font["id"]
         filename = font["path"].removeprefix("fonts/")
         if not clean_text(identity, 64) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", identity):
@@ -161,6 +167,7 @@ def build_contract(read_source: Callable[[str], bytes] | None = None) -> dict:
         records.append(record)
     retired_paths = {}
     seen_paths = set(filenames) | {BASELINE_FILENAME.lower()}
+    legacy_ids = {row["id"] for row in source["fonts"]}
     aliases_by_file = {}
     for old, target in retired.items():
         if not FONT_FILENAME.fullmatch(old):
@@ -176,7 +183,9 @@ def build_contract(read_source: Callable[[str], bytes] | None = None) -> dict:
         aliases_by_file.setdefault(canonical_target, []).append(old)
     for record in records:
         filename = record["file"]
-        aliases = [filename] + sorted(aliases_by_file.get(filename, ()))
+        aliases = sorted(aliases_by_file.get(filename, ()))
+        if record["id"] in legacy_ids:
+            aliases.insert(0, filename)
         record["aliases"] = ["Interface\\AddOns\\" + addon + "\\fonts\\" + old for addon in LEGACY_ADDONS for old in aliases]
     apply_ui_coverage(records, metadata("catalog/ui-coverage.json"), identities)
     message_source = metadata("catalog/messages.json")
@@ -225,6 +234,19 @@ def build_contract(read_source: Callable[[str], bytes] | None = None) -> dict:
         "messages": messages,
         "links": links,
     }
+    measurements = metadata("catalog/measurements.json")
+    for record in [*records, contract["baseline"]]:
+        data = measurements[record["sha256"]]
+        record["traits"] = data["traits"]
+        punctuation = record.setdefault("punctuation", {})
+        for char in "·…–—−→↑↓×•⚠✓№∞★":
+            page, offset = divmod(ord(char), 256)
+            mask = data["pages"].get(str(page), "0" * 64)
+            supported = bool(int(mask[offset // 4], 16) & (1 << (offset % 4)))
+            code = f"U+{ord(char):04X}"
+            if code in punctuation and punctuation[code] != supported:
+                raise ValueError(f"Conflicting punctuation coverage: {record['id']} {code}")
+            punctuation[code] = supported
     return {"catalogRevision": sha(canonical(contract)), **contract}
 
 
@@ -272,6 +294,17 @@ local function copy(value)
 end
 _G.AntraktFonts = { GetCatalog = function() return copy(catalog) end }
 """
+    measurements = decode_metadata((read_source or read_bytes)("catalog/measurements.json"), "catalog/measurements.json")
+    provider_lua += "local _, namespace = ...\nif type(namespace) == 'table' then\n    namespace.pages = {\n"
+    for record in [*contract["fonts"], contract["baseline"]]:
+        pages = measurements[record["sha256"]]["pages"]
+        if not all(re.fullmatch(r"[0-9]{1,4}", page) and re.fullmatch(r"[0-9a-f]{64}", bits)
+                   for page, bits in pages.items()):
+            raise ValueError("Invalid character map")
+        provider_lua += f"        [{lua(record['id'])}] = {{\n"
+        provider_lua += "".join(f'            [{int(page)}] = "{mask}",\n' for page, mask in pages.items())
+        provider_lua += "        },\n"
+    provider_lua += "    }\nend\n"
     consumer_lua = header + "local _, namespace = ...\nlocal catalog = " + lua(contract) + "\n" + """if type(namespace) == "table" then namespace.AntraktFontCatalog = catalog end
 return catalog
 """

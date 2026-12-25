@@ -23,6 +23,7 @@ class CatalogTests(unittest.TestCase):
     def setUpClass(cls):
         cls.contract = GENERATOR.build_contract()
         cls.source = json.loads((ROOT / "catalog/fonts.json").read_text())
+        cls.additions = GENERATOR.read_json("catalog/additions.json")["fonts"]
         cls.records = {record["id"]: record for record in cls.contract["fonts"]}
         cls.corpus = json.loads((ROOT / "baseline/corpus.json").read_text())
 
@@ -171,6 +172,10 @@ class CatalogTests(unittest.TestCase):
         fonts = self.source["fonts"]
         self.assertEqual(len(fonts), 46)
         self.assertEqual(sum((ROOT / font["path"]).stat().st_size for font in fonts), 68465504)
+        self.assertEqual(len(self.additions), 4)
+        self.assertEqual(GENERATOR.sha(GENERATOR.canonical(GENERATOR.read_json("catalog/additions.json"))),
+                         "c57aaf14e64713c4244dc440b04c53b15540d170aa21f2c81f4c7dba8c3bb942")
+        fonts = fonts + self.additions
         expected = {font["path"] for font in fonts}
         expected.update(font["licenseFile"] for font in fonts)
         actual = {path.relative_to(ROOT).as_posix() for path in (ROOT / "fonts").rglob("*") if path.is_file()}
@@ -181,7 +186,7 @@ class CatalogTests(unittest.TestCase):
 
     def test_path_aliases_resolve_owned_identity_without_name_guessing(self):
         aliases = {}
-        for font in self.source["fonts"]:
+        for font in self.source["fonts"] + self.additions:
             record = self.records[font["id"]]
             self.assertEqual(record["name"], font["name"])
             self.assertEqual(record["path"], "Interface\\AddOns\\AntraktFonts\\" + font["path"].replace("/", "\\"))
@@ -239,7 +244,7 @@ class CatalogTests(unittest.TestCase):
                 required["hans" if locale == "zhCN" else "hant"].update(code for code in codes if 0x3400 <= code <= 0x9FFF)
             elif locale == "koKR":
                 required["hangul"].update(code for code in codes if 0xAC00 <= code <= 0xD7A3)
-        for font in self.source["fonts"]:
+        for font in self.source["fonts"] + self.additions:
             binary = TTFont(ROOT / font["path"])
             codes = set(binary.getBestCmap())
             self.assertNotIn("fvar", binary)
@@ -250,10 +255,32 @@ class CatalogTests(unittest.TestCase):
                     needed = set(range(32, 127)) | {code for code in self.corpus["locales"]["StatsPro"][locale] if 0xC0 <= code <= 0x24F and code not in (0xD7, 0xF7)}
                     self.assertEqual(needed <= codes, locale in font["latinLocales"], (font["name"], locale))
 
+    def test_measurements_cover_actual_cmaps_and_glyph_widths(self):
+        measurements = GENERATOR.read_json("catalog/measurements.json")
+        faces = self.source["fonts"] + self.additions + [{"id": "antrakt-ui-sans", "path": "baseline/AntraktUISans.ttf"}]
+        for face in faces:
+            path = ROOT / face["path"]
+            data = measurements[GENERATOR.sha(path.read_bytes())]
+            with self.subTest(font=face["id"]), TTFont(path, lazy=True) as binary:
+                points = {int(page) * 256 + offset
+                          for page, digits in data["pages"].items()
+                          for offset in range(256)
+                          if int(digits[offset // 4], 16) & (1 << (offset % 4))}
+                cmap = binary.getBestCmap()
+                self.assertEqual(points, set(cmap))
+                def width(code):
+                    return binary["hmtx"][cmap[code]][0]
+                traits = data["traits"]
+                widths = [width(c) for c in range(48, 58)]
+                self.assertEqual(traits["equalDigits"], max(widths) == min(widths))
+                self.assertEqual(traits["digitWidth"], round(sum(widths) * 100 / binary["head"].unitsPerEm))
+                self.assertEqual(traits["style"] == "mono",
+                                 all(c in cmap and width(c) == widths[0] for c in range(32, 127)))
+
     def test_ui_coverage_matches_font_cmaps(self):
         kana = set(range(0x3041, 0x3094)) | set(range(0x30A1, 0x30F7))
         japanese = kana | set(map(ord, "内応戦択数検横読録闘々ー、。"))
-        for font in self.source["fonts"]:
+        for font in self.source["fonts"] + self.additions:
             record = self.records[font["id"]]
             with TTFont(ROOT / font["path"], lazy=True) as binary:
                 cmap = binary.getBestCmap()
@@ -263,8 +290,7 @@ class CatalogTests(unittest.TestCase):
                 self.assertEqual(record.get("kana"), kana <= cmap.keys())
             with self.subTest(font=font["id"], coverage="punctuation"):
                 self.assertEqual(record.get("punctuation"), {
-                    "U+00B7": ord("·") in cmap,
-                    "U+2026": ord("…") in cmap,
+                    f"U+{ord(char):04X}": ord(char) in cmap for char in "·…–—−→↑↓×•⚠✓№∞★"
                 })
         with TTFont(ROOT / "baseline/AntraktUISans.ttf", lazy=True) as binary:
             baseline_codes = binary.getBestCmap().keys()
@@ -387,6 +413,7 @@ class CatalogTests(unittest.TestCase):
             receipt["canonicalManifestSha256WithoutAddedIds"] = GENERATOR.sha(GENERATOR.canonical(without_ids))
             replacements = {ROOT / font["path"] for font in source["fonts"]}
             def read_json(path):
+                if path == "catalog/additions.json": return {"schemaVersion": 1, "fonts": []}
                 if path == "catalog/fonts.json": return source
                 if path == "catalog/import-receipt.json": return receipt
                 if path == "catalog/ui-coverage.json":
@@ -422,7 +449,7 @@ class CatalogTests(unittest.TestCase):
 local checks = 0
 local function check(value) checks = checks + 1; assert(value) end
 local snapshot = assert(loadfile("consumer/AntraktFontCatalog.lua"))()
-check(snapshot.formatMajor == 1 and #snapshot.fonts == 46)
+check(snapshot.formatMajor == 1 and #snapshot.fonts == 50)
 check(_G.AntraktFontCatalog == nil and _G.AntraktFonts == nil)
 local namespace = {}
 local attached = assert(loadfile("consumer/AntraktFontCatalog.lua"))("Example", namespace)

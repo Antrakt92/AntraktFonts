@@ -24,4 +24,6 @@ libs\LibStub\LibStub.lua
 libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
 libs\LibSharedMedia-3.0\LibSharedMedia-3.0.lua
 AntraktFonts_Catalog.lua
+AntraktFonts_Query.lua
+AntraktFonts_Picker.lua
 AntraktFonts.lua

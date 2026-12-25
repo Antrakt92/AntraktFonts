@@ -5,7 +5,7 @@
 <h1 align="center">Antrakt Fonts</h1>
 
 <p align="center">
-  46 fonts. One collection for your WoW addons.
+  50 fonts. One collection for your WoW addons.
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
   · <a href="#questions-or-problems">Help</a>
 </p>
 
-46 fonts for World of Warcraft addons, shared through LibSharedMedia.
+50 fonts for World of Warcraft addons, shared through LibSharedMedia.
 Install the collection once per game client, then choose a font in your addon's
 settings. Each addon keeps its own font, size and profile.
 
@@ -57,13 +57,26 @@ client. For manual ZIP or Wago installs, install the collection separately.
 StatsPro can still use the game's fonts without the collection. Do You Need It?
 requires Antrakt Fonts to be installed and enabled before it can load.
 
-Choose your font in the addon that uses it. Antrakt Fonts has no settings window
-and does not change the game's fonts. It works without StatsPro or Do You Need
-It? installed.
+## Compare two fonts
+
+Type `/antraktfonts` out of combat to browse without changing your settings.
+Search by name, choose a language and try a filter such as **HUD**, **Timers**
+or **Headings**. Select a font, click **Set as A**, then pick another for **B**.
+Use **−** and **+** to adjust the preview size and **A / A+ / A++** to cycle
+through outlines. **Recent** keeps up to eight pinned or applied fonts until
+your next UI reload or logout.
+
+To use a font, open the settings of the addon that draws the text. If its
+font control offers Shift-click, you can compare its choices there and click
+**Apply** to select B. The addon keeps its own size, outline, favorites and
+profile. **Close** leaves the selection alone. The gallery never replaces
+the game's fonts.
 
 ## Fonts
 
-The collection includes DejaVu, Fira Sans, Hack, PT Sans, Source Han and more.
+Try Noto Sans Condensed Bold for a narrow HUD, PT Sans Caption for small
+labels, or Orelega One and Yeseva One for headings. All four include Cyrillic.
+The collection also includes DejaVu, Fira Sans, Hack, PT Sans and Source Han.
 There are fonts for Latin, Cyrillic, Chinese, Japanese and Korean text, but
 character support varies by font. Addons can use the included language metadata
 to show suitable choices.

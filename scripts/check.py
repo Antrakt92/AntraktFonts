@@ -23,6 +23,7 @@ def main() -> None:
         version = subprocess.run([tool, "-v"], capture_output=True, check=True)
         if b"Lua 5.1" not in version.stdout + version.stderr:
             raise SystemExit("The Lua tools must use the 5.1 language")
+    run([sys.executable, "tools/measure.py", "--check"])
     run([sys.executable, "tools/generate.py", "--check"])
     run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"])
     for path in sorted((ROOT / "tests").glob("test_*.lua")):

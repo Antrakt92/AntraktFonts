@@ -97,7 +97,7 @@ def validate_toc(text: str, flavor: str, interface: str) -> list[str]:
         raise ValueError("Client archive must use only its selected Interface header")
     if text.count("@project-version@") != 1:
         raise ValueError("TOC version placeholder must occur exactly once")
-    if entries != ["libs/LibStub/LibStub.lua", "libs/CallbackHandler-1.0/CallbackHandler-1.0.lua", "libs/LibSharedMedia-3.0/LibSharedMedia-3.0.lua", "AntraktFonts_Catalog.lua", "AntraktFonts.lua"]:
+    if entries != ["libs/LibStub/LibStub.lua", "libs/CallbackHandler-1.0/CallbackHandler-1.0.lua", "libs/LibSharedMedia-3.0/LibSharedMedia-3.0.lua", "AntraktFonts_Catalog.lua", "AntraktFonts_Query.lua", "AntraktFonts_Picker.lua", "AntraktFonts.lua"]:
         raise ValueError("Unexpected TOC load order or runtime file")
     return entries
 
@@ -135,7 +135,7 @@ def read_inventory(root: Path = ROOT, *, read_source: Callable[[str], bytes] | N
             snapshots[path] = read(path)
         return snapshots[path]
 
-    for path in ("AntraktFonts.lua", "AntraktFonts_Catalog.lua", "LICENSE", "THIRD-PARTY-NOTICES.md", "CHANGELOG.md", "media/antrakt-fonts-addon.png"):
+    for path in ("AntraktFonts.lua", "AntraktFonts_Catalog.lua", "AntraktFonts_Query.lua", "AntraktFonts_Picker.lua", "LICENSE", "THIRD-PARTY-NOTICES.md", "CHANGELOG.md", "media/antrakt-fonts-addon.png"):
         snapshot(path)
     snapshots["fonts/AntraktUISans.ttf"] = read("baseline/AntraktUISans.ttf")
     baseline_notice = read("baseline/NOTICE.txt")
@@ -152,7 +152,7 @@ def read_inventory(root: Path = ROOT, *, read_source: Callable[[str], bytes] | N
             raise ValueError(f"Changed baseline license: {path}")
         snapshots["LICENSES/AntraktUISans/" + path] = data
     notice = snapshots["THIRD-PARTY-NOTICES.md"].decode("utf-8")
-    for font in font_manifest["fonts"]:
+    for font in font_manifest["fonts"] + metadata("catalog/additions.json")["fonts"]:
         for path in (font["path"], font["licenseFile"]):
             if path not in notice:
                 raise ValueError(f"Missing font notice: {path}")
@@ -242,13 +242,13 @@ def build_archive(
     flavor: str, version: str, fixture: bool, entries: dict[str, bytes], source_receipt: str
 ) -> tuple[bytes, dict]:
     output = io.BytesIO()
-    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for name, data in sorted(entries.items()):
             entry = zipfile.ZipInfo(name, date_time=(2000, 1, 1, 0, 0, 0))
             entry.create_system = MEMBER_SYSTEM
             entry.external_attr = MEMBER_ATTRIBUTES
             entry.compress_type = zipfile.ZIP_DEFLATED
-            archive.writestr(entry, data, compresslevel=6)
+            archive.writestr(entry, data, compresslevel=9)
     data = output.getvalue()
     return data, {"flavor": flavor, "version": version, "fixtureOnly": fixture, "sha256": sha(data), "bytes": len(data), "fileCount": len(entries), "sourceInventorySha256": source_receipt}
 

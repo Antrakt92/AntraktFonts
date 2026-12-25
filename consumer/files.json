@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "catalogRevision": "de767f8b48e798c39d150a75e3cf1ac66e88fc451bd276667d63bcd9bf5b0158",
+  "catalogRevision": "236d2c6efd5229e7f0ae73921ec3d11d7a6bd66c6c38b5527d6fbc456ef2f599",
   "modules": {
-    "AntraktFontCatalog.lua": "e33d7bf6710192dec3396c9f7b5fedb2d1ecb0815cbe5d9c01372ba88b3647bf",
+    "AntraktFontCatalog.lua": "d42e4b6e2341871a0bef374134c31cd33cb8fdb205e364098397743822e75809",
     "AntraktFontNotice.lua": "25e658f93c2fda5ae87bdf0641e408018b0bd13ac59cffd34381cae6a7b5a52b"
   },
   "baseline": {
@@ -16,6 +16,31 @@
     "hant": true,
     "hangul": true,
     "japanese": true,
-    "kana": true
+    "kana": true,
+    "traits": {
+      "style": "sans",
+      "equalDigits": true,
+      "digitWidth": 572,
+      "bold": false,
+      "caption": true,
+      "fullHangul": true
+    },
+    "punctuation": {
+      "U+00B7": true,
+      "U+2026": true,
+      "U+2013": true,
+      "U+2014": true,
+      "U+2212": false,
+      "U+2192": true,
+      "U+2191": true,
+      "U+2193": true,
+      "U+00D7": true,
+      "U+2022": true,
+      "U+26A0": false,
+      "U+2713": true,
+      "U+2116": true,
+      "U+221E": true,
+      "U+2605": true
+    }
   }
 }

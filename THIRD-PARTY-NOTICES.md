@@ -489,6 +489,50 @@ included here; these upstream links provide access to the complete original work
 - Source: https://raw.githubusercontent.com/adobe-fonts/source-han-serif/7889f11bf31170b5d092a083b357c8c8130f89e0/SubsetOTF/TW/SourceHanSerifTW-Regular.otf
 - Source revision: 7889f11bf31170b5d092a083b357c8c8130f89e0
 
+### Noto Sans Condensed Bold
+
+- File: fonts/NotoSans-CondensedBold.ttf
+- SHA256: 4A0EBFB80EA6875F9362D3FBB0B6D03568FF43FB60CBC6EBBBC97B2096507BAE
+- License: OFL-1.1
+- License file: fonts/licenses/NotoSans.txt
+- License text SHA256 (UTF-8, LF): 0DAB92D0544F7B233403F14B84A663BDBFA746982EDA629E7F4F9FFE1B036FEB
+- Source: https://raw.githubusercontent.com/notofonts/noto-fonts/ffebf8c1ee449e544955a7e813c54f9b73848eac/hinted/ttf/NotoSans/NotoSans-CondensedBold.ttf
+- Source revision: ffebf8c1ee449e544955a7e813c54f9b73848eac
+- License source: https://raw.githubusercontent.com/notofonts/noto-fonts/ffebf8c1ee449e544955a7e813c54f9b73848eac/LICENSE
+
+### PT Sans Caption
+
+- File: fonts/PT_Sans-Caption-Web-Regular.ttf
+- SHA256: 91D763DD9E8284938BE814B76919B0BD97510EC342434E7EC7A56F9FC58B36C4
+- License: OFL-1.1
+- License file: fonts/licenses/PTSans.txt
+- License text SHA256 (UTF-8, LF): EE633F3E777F9DDD3CC18984D74CCBE2D1A863276465B347D2AAB925BE9C58D9
+- Source: https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/ptsanscaption/PT_Sans-Caption-Web-Regular.ttf
+- Source revision: ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9
+- License source: https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/ptsanscaption/OFL.txt
+
+### Orelega One
+
+- File: fonts/OrelegaOne-Regular.ttf
+- SHA256: DF8372DCA68D1A5BC4C7713594EC275D14192F2260B9D5C67C426D300505B704
+- License: OFL-1.1
+- License file: fonts/licenses/OrelegaOne.txt
+- License text SHA256 (UTF-8, LF): 14C21A0A12187E4D5E83914FFB2C976CC0F616CE1E0DA80CB1F5A80F6A9B8709
+- Source: https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/orelegaone/OrelegaOne-Regular.ttf
+- Source revision: ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9
+- License source: https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/orelegaone/OFL.txt
+
+### Yeseva One
+
+- File: fonts/YesevaOne-Regular.ttf
+- SHA256: 88362B33820F0011E163E67B1D570FECD442AA8C05EAAC89D5162F9C40D9DAC3
+- License: OFL-1.1
+- License file: fonts/licenses/YesevaOne.txt
+- License text SHA256 (UTF-8, LF): AB592D1ABCA19428B89D851706FA7815EC25139C6AFFB45D366577CA63FB91B7
+- Source: https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/yesevaone/YesevaOne-Regular.ttf
+- Source revision: ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9
+- License source: https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/yesevaone/OFL.txt
+
 ## Runtime libraries
 
 ### libs/LibStub/LibStub.lua
