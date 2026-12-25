@@ -119,12 +119,19 @@ local function render(retrying)
     end
 end
 
-local function filter()
+local function filter(sender)
     local s = state
     if not s then return end
     local role = roles[s.role]
     local special = role == "recent" or role == "favorite"
     local query = panel.search:GetText()
+    -- A delayed edit-box notification must not undo a click on a search result.
+    if readable(query) and type(query) == "string" then
+        if sender == panel.search and query == s.query then return end
+        s.query = query
+    else
+        s.query = nil
+    end
     local ids = api.FindFonts(s.locale, special and "all" or role, nil, query)
     local list = {}
     local function add(id)
