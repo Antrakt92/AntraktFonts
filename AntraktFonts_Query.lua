@@ -3,8 +3,14 @@ local _, ns = ...
 local api, pages = AntraktFonts, ns.pages
 local catalog = api.GetCatalog()
 local byID, byPath = {}, {}
+local function canRead(value)
+    return (not canaccessvalue or canaccessvalue(value) == true)
+        and (not issecretvalue or issecretvalue(value) == false)
+        and (type(value) ~= "table" or not canaccesstable or canaccesstable(value) == true)
+end
 local function readable(value)
-    return (not canaccessvalue or canaccessvalue(value)) and (not issecretvalue or not issecretvalue(value))
+    local ok, allowed = pcall(canRead, value)
+    return ok and allowed == true
 end
 local function pathKey(value)
     return value:gsub("/", "\\"):lower()
@@ -83,7 +89,7 @@ end
 
 local function matches(face, role)
     local t = face.traits
-    if not role or role == "all" or role == t.style then return true end
+    if role == nil or role == "all" or role == t.style then return true end
     if role == "timer" then return t.equalDigits end
     if role == "hud" then return t.equalDigits and t.digitWidth <= 560 and t.style ~= "display" end
     if role == "heading" then return t.bold or t.style == "display" end
@@ -135,5 +141,6 @@ function api.ResolveFont(preferred, text, locale)
             if ok then return face.path, face.id end
         end
     end
+    return nil
 end
-ns.lookup, ns.readable = lookup, readable
+ns.lookup, ns.readable, ns.pathKey = lookup, readable, pathKey

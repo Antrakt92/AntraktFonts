@@ -139,8 +139,10 @@ plus Chinese UI coverage or full Hangul. Other roles are `all`, `caption`,
 `locale`, `selected`, `size`, `flags` and an optional `choices` array of IDs,
 paths or records with `id` or `path` and an optional `favorite` boolean. The
 window uses the client language for controls and the supplied locale for
-samples. A successful open returns true. Without `onSelect` the picker is
-read-only. When supplied, `onSelect(path, id, name)` must recheck the active
+samples. A successful open returns true. If the owner's visibility or scale
+cannot be read, the call returns false and leaves any open comparison intact.
+Without `onSelect` the picker is read-only. When supplied,
+`onSelect(path, id, name)` must recheck the active
 profile and allowed choices, apply through the host's normal selection logic
 and return true on success. A hidden owner or combat entry cancels the picker.
 `PickerHint(locale)` supplies the Shift-click hint for hosts using that gesture.

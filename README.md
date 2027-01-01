@@ -62,6 +62,9 @@ requires Antrakt Fonts to be installed and enabled before it can load.
 Type `/antraktfonts` out of combat to browse without changing your settings.
 Search by name, choose a language and try a filter such as **HUD**, **Timers**
 or **Headings**. Select a font, click **Set as A**, then pick another for **B**.
+Click **x** to clear the search. If you picked a result, the gallery returns
+to that font's page. If the pinned font lacks characters in the new language
+sample, you can still compare the digits.
 Use **−** and **+** to adjust the preview size and **A / A+ / A++** to cycle
 through outlines. **Recent** keeps up to eight pinned or applied fonts until
 your next UI reload or logout.

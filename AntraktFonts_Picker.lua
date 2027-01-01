@@ -3,18 +3,19 @@ local _, ns = ...
 local api, lookup, readable = AntraktFonts, ns.lookup, ns.readable
 local words = {
     -- hint, search, all, recent, favorites, timer, mono, headings, captions, mixed,
-    -- sans, serif, display, bold, apply, close, no matches, sample, failed, pin
-    enUS = {"Shift-click to search and compare fonts.","Search","All","Recent","Favorites","Timers","Mono","Headings","Captions","Mixed","Sans","Serif","Display","Bold","Apply","Close","No matching fonts","Haste","Unavailable","Set as A"},
-    deDE = {"Umschalt-Klick zum Suchen und Vergleichen von Schriften.","Suche","Alle","Zuletzt","Favoriten","Timer","Mono","Titel","Kleintext","Gemischt","Sans","Serif","Zierschrift","Fett","Anwenden","Schließen","Keine Treffer","Tempo","Nicht verfügbar","Als A"},
-    frFR = {"Maj-clic pour chercher et comparer les polices.","Rechercher","Toutes","Récentes","Favoris","Minuteurs","Mono","Titres","Légendes","Mixte","Sans","Sérif","Décoratif","Gras","Appliquer","Fermer","Aucune police trouvée","Hâte","Indisponible","Définir A"},
-    esES = {"Mayús-clic para buscar y comparar fuentes.","Buscar","Todas","Recientes","Favoritas","Tiempos","Mono","Títulos","Rótulos","Mixto","Sans","Serif","Decorativa","Negrita","Aplicar","Cerrar","Sin resultados","Celeridad","No disponible","Fijar A"},
-    itIT = {"Maiusc-clic per cercare e confrontare i caratteri.","Cerca","Tutti","Recenti","Preferiti","Timer","Mono","Titoli","Didascalie","Misto","Sans","Serif","Decorativo","Grassetto","Applica","Chiudi","Nessun risultato","Celerità","Non disponibile","Imposta A"},
-    ptBR = {"Shift-clique para pesquisar e comparar fontes.","Buscar","Todas","Recentes","Favoritas","Tempo","Mono","Títulos","Legendas","Misto","Sans","Serifa","Decorativa","Negrito","Aplicar","Fechar","Nenhuma fonte","Aceleração","Indisponível","Fixar A"},
-    ruRU = {"Shift + щелчок — найти и сравнить шрифты.","Поиск","Все","Недавние","Избранное","Таймеры","Моно","Заголовки","Подписи","Языки","Гротеск","С засечками","Декор","Жирные","Применить","Закрыть","Нет подходящих шрифтов","Скорость","Недоступно","В образец A"},
-    koKR = {"Shift 클릭으로 글꼴 검색 및 비교","검색","전체","최근","즐겨찾기","타이머","고정폭","제목","설명","다국어","고딕","명조","장식","굵게","적용","닫기","일치하는 글꼴 없음","가속","사용 불가","A로 지정"},
-    zhCN = {"按住 Shift 点击以搜索和比较字体。","搜索","全部","最近","收藏","计时器","等宽","标题","说明","多语言","无衬线","衬线","装饰","粗体","应用","关闭","没有匹配的字体","急速","不可用","设为 A"},
-    zhTW = {"按住 Shift 點擊以搜尋和比較字型。","搜尋","全部","最近","收藏","計時器","等寬","標題","說明","多語言","無襯線","襯線","裝飾","粗體","套用","關閉","沒有符合的字型","加速","無法使用","設為 A"},
-    jaJP = {"Shift クリックでフォントを検索して比較します。","検索","すべて","履歴","お気に入り","タイマー","等幅","見出し","説明","多言語","ゴシック","明朝","装飾","太字","適用","閉じる","該当なし","速度","利用不可","A に設定"},
+    -- sans, serif, display, bold, apply, close, no matches, sample, failed, pin,
+    -- missing sample characters, read-only mode
+    enUS = {"Shift-click to search and compare fonts.","Search","All","Recent","Favorites","Timers","Mono","Headings","Captions","Mixed","Sans","Serif","Display","Bold","Apply","Close","No matching fonts","Haste","Unavailable","Set as A","This font lacks the sample characters.","Preview only"},
+    deDE = {"Umschalt-Klick zum Suchen und Vergleichen von Schriften.","Suche","Alle","Zuletzt","Favoriten","Timer","Mono","Titel","Kleintext","Gemischt","Sans","Serif","Zierschrift","Fett","Anwenden","Schließen","Keine Treffer","Tempo","Nicht verfügbar","Als A","Zeichen für die Vorschau fehlen.","Nur Vorschau"},
+    frFR = {"Maj-clic pour chercher et comparer les polices.","Rechercher","Toutes","Récentes","Favoris","Minuteurs","Mono","Titres","Légendes","Mixte","Sans","Sérif","Décoratif","Gras","Appliquer","Fermer","Aucune police trouvée","Hâte","Indisponible","Définir A","Caractères manquants pour cet exemple.","Aperçu uniquement"},
+    esES = {"Mayús-clic para buscar y comparar fuentes.","Buscar","Todas","Recientes","Favoritas","Tiempos","Mono","Títulos","Rótulos","Mixto","Sans","Serif","Decorativa","Negrita","Aplicar","Cerrar","Sin resultados","Celeridad","No disponible","Fijar A","Faltan caracteres para esta muestra.","Solo vista previa"},
+    itIT = {"Maiusc-clic per cercare e confrontare i caratteri.","Cerca","Tutti","Recenti","Preferiti","Timer","Mono","Titoli","Didascalie","Misto","Sans","Serif","Decorativo","Grassetto","Applica","Chiudi","Nessun risultato","Celerità","Non disponibile","Imposta A","Mancano alcuni caratteri del testo.","Solo anteprima"},
+    ptBR = {"Shift-clique para pesquisar e comparar fontes.","Buscar","Todas","Recentes","Favoritas","Tempo","Mono","Títulos","Legendas","Misto","Sans","Serifa","Decorativa","Negrito","Aplicar","Fechar","Nenhuma fonte","Aceleração","Indisponível","Fixar A","Faltam caracteres para esta amostra.","Apenas prévia"},
+    ruRU = {"Shift + щелчок — найти и сравнить шрифты.","Поиск","Все","Недавние","Избранное","Таймеры","Моно","Заголовки","Подписи","Языки","Гротеск","С засечками","Декор","Жирные","Применить","Закрыть","Нет подходящих шрифтов","Скорость","Недоступно","В образец A","В шрифте не хватает букв для примера.","Только просмотр"},
+    koKR = {"Shift 클릭으로 글꼴 검색 및 비교","검색","전체","최근","즐겨찾기","타이머","고정폭","제목","설명","다국어","고딕","명조","장식","굵게","적용","닫기","일치하는 글꼴 없음","가속","사용 불가","A로 지정","이 글꼴에는 예시에 필요한 문자가 없습니다.","미리보기 전용"},
+    zhCN = {"按住 Shift 点击以搜索和比较字体。","搜索","全部","最近","收藏","计时器","等宽","标题","说明","多语言","无衬线","衬线","装饰","粗体","应用","关闭","没有匹配的字体","急速","不可用","设为 A","此字体缺少示例文字中的字符。","仅预览"},
+    zhTW = {"按住 Shift 點擊以搜尋和比較字型。","搜尋","全部","最近","收藏","計時器","等寬","標題","說明","多語言","無襯線","襯線","裝飾","粗體","套用","關閉","沒有符合的字型","加速","無法使用","設為 A","此字型缺少範例文字中的字元。","僅供預覽"},
+    jaJP = {"Shift クリックでフォントを検索して比較します。","検索","すべて","履歴","お気に入り","タイマー","等幅","見出し","説明","多言語","ゴシック","明朝","装飾","太字","適用","閉じる","該当なし","速度","利用不可","A に設定","このフォントには見本の文字がありません。","プレビューのみ"},
 }
 words.esMX, words.enGB = words.esES, words.enUS
 local function language(code)
@@ -31,28 +32,48 @@ local rowsPerPage = 9
 
 local function inCombat()
     if not InCombatLockdown then return false end
-    local locked = InCombatLockdown()
-    return not readable(locked) or locked == true
+    local ok, locked = pcall(InCombatLockdown)
+    return not ok or not readable(locked) or locked ~= false
+end
+local function visible(owner)
+    if not readable(owner) then return false end
+    local ok, shown = pcall(function() return owner:IsVisible() end)
+    return ok and readable(shown) and shown == true
+end
+local function positive(value)
+    return readable(value) and type(value) == "number" and value > 0 and value < math.huge
+end
+local function panelScale(owner)
+    local ui, parent = UIParent:GetEffectiveScale(), owner:GetEffectiveScale()
+    local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+    if not positive(ui) or not positive(parent) or not positive(width) or not positive(height) then return nil end
+    return ui / parent * math.min(1, (width-16)/680, (height-16)/496)
+end
+local function combine(outline, mono)
+    if not mono then return outline end
+    return outline == "" and "MONOCHROME" or outline .. ", MONOCHROME"
 end
 local function effects(flags)
     if not readable(flags) then return nil end
     if flags == nil or flags == "" then return "" end
     if type(flags) ~= "string" or #flags > 100 then return nil end
-    local outline, mono = "", ""
-    for token in flags:gmatch("[^, ]+") do
-        if token == "THICKOUTLINE" then outline = token
-        elseif token == "OUTLINE" then outline = outline ~= "" and outline or token
-        elseif token == "MONOCHROME" then mono = token
+    local thin, thick, mono
+    for field in (flags .. ","):gmatch("(.-),") do
+        local token = field:match("^%s*([A-Z]+)%s*$")
+        if token == "THICKOUTLINE" and not thick then thick = true
+        elseif token == "OUTLINE" and not thin then thin = true
+        elseif token == "MONOCHROME" and not mono then mono = true
         else return nil end
     end
-    return outline .. mono
+    -- GetFont can report both outline bits for a thick outline.
+    return combine(thick and "THICKOUTLINE" or thin and "OUTLINE" or "", mono)
 end
 local function tryFont(label, path, size, flags)
     label:SetFont(path, size, flags)
     local file, height, style = label:GetFont()
-    return readable(file) and type(file) == "string" and api.GetFontID(file) == api.GetFontID(path)
+    return readable(file) and type(file) == "string" and ns.pathKey(file) == ns.pathKey(path)
         and readable(height) and type(height) == "number" and math.abs(height-size) <= 0.01
-        and effects(style) == effects(flags)
+        and effects(style) == flags
 end
 local function paint(label, face, size, flags, text)
     local ok, applied = pcall(tryFont, label, face.path, size, flags)
@@ -61,23 +82,36 @@ local function paint(label, face, size, flags, text)
     return false
 end
 
-local function shortenIfClipped(label, fallback)
-    if not label.IsTruncated then return end
-    local clipped = label:IsTruncated()
-    if readable(clipped) and clipped then label:SetText(fallback) end
+local function clipped(label)
+    if not label or not label.IsTruncated then return false end
+    local ok, result = pcall(label.IsTruncated, label)
+    return ok and readable(result) and result == true
 end
-local function compare(slot, face, tag)
+local function fitPair(a, b, ...)
+    for i = 1, select("#", ...) do
+        if not clipped(a) and not clipped(b) then return end
+        local fallback = select(i, ...)
+        if a then a:SetText(fallback) end
+        if b then b:SetText(fallback) end
+    end
+end
+local function compare(slot, face, tag, sample)
     local s, w = state, state.words
+    slot.missing:Hide()
     slot.title:SetText(tag .. "    " .. (face and face.name or "-"))
     if not face then slot.preview:SetText(""); slot.digits:SetText(""); return false end
-    local example = language(s.locale)[18] .. "  24.36%"
-    if not api.SupportsText(face.id, example) then example = "Aa  24.36%" end
-    local visible = paint(slot.preview, face, s.size, s.flags, example)
+    local covered = api.SupportsText(face.id, sample)
+    local loaded = paint(slot.preview, face, s.size, s.flags, covered and sample or "")
     local numbers = paint(slot.digits, face, s.size, s.flags, "0123456789")
-    if visible then shortenIfClipped(slot.preview, "Aa 24%") end
-    if numbers then shortenIfClipped(slot.digits, "012345") end
-    if not visible or not numbers then slot.title:SetText(tag .. "    " .. w[19]); return false end
-    return true
+    if not loaded or not numbers then
+        slot.title:SetText(tag .. "    " .. w[19])
+        slot.preview:SetText("")
+        slot.digits:SetText("")
+        return false
+    end
+    -- A can stay pinned across languages. Never present Latin text as that language's sample.
+    if not covered then slot.missing:SetText(w[21]); slot.missing:Show() end
+    return true, covered and slot.preview
 end
 
 local function render(retrying)
@@ -100,10 +134,17 @@ local function render(retrying)
     end
     panel.locale:SetText(s.locale)
     panel.size:SetText(tostring(s.size))
-    local mode = effects(s.flags)
+    panel.smaller:SetEnabled(s.size > 8)
+    panel.larger:SetEnabled(s.size < 32)
+    local mode = s.flags
     panel.outline:SetText(mode:find("THICK",1,true) and "A++" or mode:find("OUTLINE",1,true) and "A+" or "A")
-    local reference = compare(panel.a, s.a, "A")
-    s.ready = compare(panel.b, s.b, "B")
+    local word = language(s.locale)[18]
+    local sample = word .. "  24.36%"
+    local reference, a = compare(panel.a, s.a, "A", sample)
+    local ready, b = compare(panel.b, s.b, "B", sample)
+    fitPair(a, b, word .. " 24%", word, "Aa 24%")
+    fitPair(reference and panel.a.digits, ready and panel.b.digits, "012345")
+    s.ready = ready
     if s.b and s.rejected ~= s.b then s.rejected = nil end
     if s.b and s.rejected == s.b then panel.b.title:SetText(s.words[19]) end
     panel.apply:SetEnabled(s.ready and not s.rejected)
@@ -119,20 +160,21 @@ local function render(retrying)
     end
 end
 
+local function searchText()
+    local ok, query = pcall(panel.search.GetText, panel.search)
+    if ok and readable(query) and type(query) == "string" then return query end
+end
 local function filter(sender)
     local s = state
     if not s then return end
     local role = roles[s.role]
     local special = role == "recent" or role == "favorite"
-    local query = panel.search:GetText()
+    local query = searchText()
     -- A delayed edit-box notification must not undo a click on a search result.
-    if readable(query) and type(query) == "string" then
-        if sender == panel.search and query == s.query then return end
-        s.query = query
-    else
-        s.query = nil
-    end
-    local ids = api.FindFonts(s.locale, special and "all" or role, nil, query)
+    if sender == panel.search and query == s.query then return end
+    s.query = query
+    panel.clear:SetShown(query ~= nil and query ~= "")
+    local ids = query and api.FindFonts(s.locale, special and "all" or role, nil, query) or {}
     local list = {}
     local function add(id)
         if s.allowed[id] and (role ~= "favorite" or s.favorites[id]) then list[#list+1] = lookup(id) end
@@ -148,10 +190,17 @@ local function filter(sender)
     for i, face in ipairs(list) do
         if s.preferred == face then s.b, s.page = face, math.ceil(i/rowsPerPage); break end
     end
+    if not s.a then s.a = s.b end
     for i, button in ipairs(panel.roles) do button.selected:SetShown(i == s.role) end
     render()
 end
 
+local function currentResults(s)
+    if searchText() == s.query then return true end
+    -- The text changed before OnTextChanged arrived. Refresh and wait for a new click.
+    filter()
+    return false
+end
 local function close()
     state = nil
     panel:UnregisterEvent("PLAYER_REGEN_DISABLED")
@@ -167,9 +216,13 @@ local function remember(id)
 end
 local function apply()
     local s = state
-    if not s or not s.ready or s.rejected or not s.onSelect or not s.owner:IsVisible() or inCombat() or s.committing then return end
-    s.committing = true
+    if not s or not s.ready or s.rejected or not s.onSelect or s.committing then return end
     local face = s.b
+    s.committing = true
+    if not visible(s.owner) or inCombat() or state ~= s or s.b ~= face or not s.ready or not currentResults(s) then
+        s.committing = false
+        return
+    end
     local ok, accepted = pcall(s.onSelect, face.path, face.id, face.name)
     s.committing = false
     if ok and readable(accepted) and accepted == true then
@@ -207,7 +260,8 @@ local function button(parent,x,y,w,h,action,left)
     btn.selected:Hide()
     local highlight = fill(btn,"HIGHLIGHT",0.34,0.88,0.76,0.17)
     btn:SetHighlightTexture(highlight)
-    btn.label = label(btn,8,0,w-16,h,"GameFontHighlight",not left)
+    local inset = left and 8 or 4
+    btn.label = label(btn,inset,0,w-2*inset,h,"GameFontHighlight",not left)
     function btn:SetText(text) self.label:SetText(text) end
     btn:SetScript("OnDisable",function(self) self:SetAlpha(0.42) end)
     btn:SetScript("OnEnable",function(self) self:SetAlpha(1) end)
@@ -237,6 +291,9 @@ local function card(y)
     box.title = label(box,15,7,310,21,"GameFontNormal")
     box.title:SetTextColor(0.51,0.95,0.81)
     box.preview = label(box,10,31,319,41,nil,true)
+    box.missing = label(box,10,31,319,41,nil,true)
+    box.missing:SetWordWrap(true)
+    box.missing:SetTextColor(1,0.82,0.48)
     box.digits = label(box,10,73,319,41,nil,true)
     return box
 end
@@ -258,16 +315,19 @@ local function create()
     title:SetText("Antrakt Fonts")
     title:SetTextColor(0.51,0.95,0.81)
     panel.searchLabel = label(panel,238,17,100,23)
-    panel.search = place(CreateFrame("EditBox",nil,panel),panel,343,15,222,26)
+    panel.search = place(CreateFrame("EditBox",nil,panel),panel,343,15,192,26)
     fill(panel.search,"BACKGROUND",0.10,0.15,0.19,1)
     panel.search:SetFontObject("GameFontHighlight")
     panel.search:SetTextColor(0.94,0.96,1)
     panel.search:SetTextInsets(7,7,0,0)
     panel.search:SetAutoFocus(false)
     panel.search:SetMaxLetters(64)
+    panel.search:SetMaxBytes(128)
     panel.search:SetScript("OnTextChanged",filter)
     panel.search:SetScript("OnEscapePressed",close)
     panel.search:SetScript("OnEnterPressed",function(self) self:ClearFocus() end)
+    panel.clear = button(panel,539,15,28,26,function() panel.search:SetText("") end)
+    panel.clear:SetText("x")
     panel.locale = button(panel,583,15,77,26,cycleLocale)
     panel.roles, panel.rows = {}, {}
     for i = 1, #roles do
@@ -280,8 +340,8 @@ local function create()
     end
     for i = 1,rowsPerPage do
         panel.rows[i] = button(panel,20,135+(i-1)*34,284,31,function()
-            local face = state and state.list[(state.page-1)*rowsPerPage+i]
-            if face then state.b=face; render() end
+            local face = state and currentResults(state) and state.list[(state.page-1)*rowsPerPage+i]
+            if face then state.b, state.preferred = face, face; render() end
         end,true)
     end
     panel.empty = label(panel,20,252,284,48,nil,true)
@@ -292,23 +352,30 @@ local function create()
     panel.next:SetText(">")
     panel.a, panel.b = card(135),card(264)
     panel.pin = button(panel,321,397,152,30,function()
-        if state and state.ready then state.a=state.b; remember(state.a.id); render() end
+        if state and state.ready and currentResults(state) then
+            state.a = state.b
+            remember(state.a.id)
+            render()
+        end
     end)
-    button(panel,523,397,40,30,function() resize(-1) end):SetText("-")
+    panel.smaller = button(panel,523,397,40,30,function() resize(-1) end)
+    panel.smaller:SetText("-")
     panel.size = label(panel,563,397,57,30,nil,true)
-    button(panel,620,397,40,30,function() resize(1) end):SetText("+")
+    panel.larger = button(panel,620,397,40,30,function() resize(1) end)
+    panel.larger:SetText("+")
     panel.outline = button(panel,477,397,40,30,function()
         if not state then return end
-        local style = effects(state.flags)
+        local style = state.flags
         local mono = style:find("MONOCHROME",1,true)
         local mode = style:find("THICK",1,true) and "" or style:find("OUTLINE",1,true) and "THICKOUTLINE" or "OUTLINE"
-        if mono then mode = mode == "" and "MONOCHROME" or mode .. ", MONOCHROME" end
-        state.flags = mode
+        state.flags = combine(mode, mono)
         render()
     end)
     panel.cancel = button(panel,321,448,152,33,close)
     panel.apply = button(panel,486,448,174,33,apply)
     panel.apply.selected:Show()
+    panel.readOnly = label(panel,486,448,174,33,nil,true)
+    panel.readOnly:SetTextColor(0.7,0.79,0.85)
 end
 
 local function allowedFonts(choices)
@@ -337,28 +404,32 @@ end
 function api.OpenPicker(options)
     if not readable(options) or type(options) ~= "table" or getmetatable(options) ~= nil or inCombat() then return false end
     local owner, locale, size, flags = options.owner, options.locale, options.size, options.flags
-    if not readable(owner) or type(owner) ~= "table" or type(owner.IsVisible) ~= "function" or not owner:IsVisible()
+    if not readable(owner) or type(owner) ~= "table" or owner == panel or not visible(owner)
         or not readable(options.choices) or not readable(options.onSelect)
         or options.onSelect ~= nil and type(options.onSelect) ~= "function" then return false end
+    -- Check the new owner's geometry before replacing an open comparison.
+    local measured, scale = pcall(panelScale, owner)
+    if not measured or not positive(scale) then return false end
     local allowed, favorites = allowedFonts(options.choices)
     if not allowed or not next(allowed) then return false end
     if not readable(size) or type(size) ~= "number" or size ~= size then size=14 end
     if not readable(locale) or type(locale) ~= "string" or not words[locale] then locale = GetLocale() end
     if locale == "enGB" or not words[locale] then locale="enUS" end
-    if not effects(flags) then flags="" end
+    flags = effects(flags) or ""
     if not panel then create() end
     if state then close() end
     -- GameFont labels follow the client. The host locale only filters faces and samples.
     local w = language(GetLocale())
     panel:SetParent(owner)
-    local scale = UIParent:GetEffectiveScale()/owner:GetEffectiveScale()
-    panel:SetScale(scale * math.min(1, (UIParent:GetWidth()-16)/680, (UIParent:GetHeight()-16)/496))
+    panel:SetScale(scale)
     panel:SetFrameStrata("FULLSCREEN_DIALOG")
     panel.search:SetText("")
     panel.searchLabel:SetText(w[2])
     panel.cancel:SetText(w[16])
     panel.apply:SetText(w[15])
     panel.apply:SetShown(options.onSelect ~= nil)
+    panel.readOnly:SetText(w[22])
+    panel.readOnly:SetShown(options.onSelect == nil)
     panel.pin:SetText(w[20])
     panel.empty:SetText(w[17])
     local captions = {w[3],"HUD",w[6],w[7],w[8],w[9],w[10],w[11],w[12],w[13],w[14],w[4],w[5]}
@@ -369,11 +440,10 @@ function api.OpenPicker(options)
     local face = lookup(options.selected)
     if not face or not allowed[face.id] then face=nil end
     state = {owner=owner, words=w, locale=locale, allowed=allowed, favorites=favorites,
-        preferred=options.onSelect and face or nil, a=face, role=1, onSelect=options.onSelect, flags=flags or "",
+        preferred=options.onSelect and face or nil, a=face, role=1, onSelect=options.onSelect, flags=flags,
         size=math.max(8,math.min(32,math.floor(size+0.5)))}
     panel:RegisterEvent("PLAYER_REGEN_DISABLED")
     filter()
-    if not state.a then state.a=state.b; render() end
     panel:Show()
     return true
 end

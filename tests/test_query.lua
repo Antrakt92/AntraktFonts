@@ -13,6 +13,7 @@ check(#all == 51 and all[51] == data.baseline.id)
 check(#api.FindFonts("ruRU") == 40 and #api.FindFonts("ruRU","timer") == 26)
 check(#api.FindFonts("enGB","timer") == 28 and #api.FindFonts("xxXX") == 0)
 check(#api.FindFonts(nil, "unsupported") == 0)
+check(#api.FindFonts("ruRU", false) == 0)
 check(#api.FindFonts("enUS",nil,nil,"[") == 0)
 check(api.FindFonts("ruRU","hud",nil,"CoNdEnSeD BoLD")[1] == "noto-sans-condensed-bold")
 check(api.FindFonts("ruRU","caption",nil,"Caption")[1] == "pt-sans-caption")
@@ -43,6 +44,9 @@ check(id == data.baseline.id)
 check(api.ResolveFont(preferred,"⚠") == data.fonts[1].path)
 check(select(2,api.ResolveFont(preferred,"Ёж")) == preferred)
 check(api.ResolveFont("missing","\244\143\191\191") == nil)
+-- A forwarded lookup must supply one nil, even when no font covers the label.
+check(select("#", api.ResolveFont("hack", "\244\143\191\191")) == 1)
+check(type(api.ResolveFont("hack", "x", "xxYY")) == "nil")
 check(api.ResolveFont("hack","\128") == nil and api.ResolveFont("hack","|Kname|k") == nil)
 local hidden = setmetatable({}, {__index=function() error("read protected input") end})
 canaccessvalue = function(value) return not rawequal(value,hidden) end
@@ -50,6 +54,17 @@ check(api.SupportsText("hack",hidden) == nil and api.GetFontID(hidden) == nil)
 check(api.ResolveFont("hack",hidden) == nil and #api.FindFonts(hidden) == 0)
 issecretvalue = function(value) return value == "secret" end
 check(api.SupportsText("hack","secret") == nil and api.SupportsLocale("hack","secret") == nil)
+for _, key in ipairs({"canaccessvalue", "issecretvalue"}) do
+    local original = _G[key]
+    _G[key] = function(value)
+        if value == "unreadable" then error("restricted") end
+        return original(value)
+    end
+    check(api.GetFontID("unreadable") == nil and api.SupportsText("hack","unreadable") == nil)
+    check(api.SupportsLocale("hack","unreadable") == nil and #api.FindFonts(nil,nil,nil,"unreadable") == 0)
+    check(api.ResolveFont("hack","unreadable") == nil)
+    _G[key] = original
+end
 for _, row in ipairs(data.fonts) do
     check(api.GetFontID(row.path) == row.id)
     check(api.SupportsText(row.id,"0123456789") == true)
