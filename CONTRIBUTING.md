@@ -32,8 +32,9 @@ readable fallback.
 `python scripts/package.py --flavor retail --version <reviewed-version>` builds
 the Retail archive. Use `--flavor forever` for WoW Forever or `--flavor both` to
 build both ZIPs from one source snapshot and report their SHA-256 digests
-together. The requested version must match the first release heading in
-`CHANGELOG.md`. Select it from the full unreleased range before preparing a release.
+together. In `CHANGELOG.md`, put the current release heading directly below
+`# Changelog`, separated by a blank line. The requested version must match
+that heading. Select it from the full unreleased range before preparing a release.
 Source TOCs retain `@project-version@`. The packager leaves source files untouched
 and refuses to overwrite an archive. It stages the ZIP bytes before making each
 file available under its final name. A repeated `--flavor both` run can reuse

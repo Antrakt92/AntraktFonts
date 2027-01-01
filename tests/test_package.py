@@ -127,12 +127,20 @@ class PackageTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Duplicate JSON key in catalog/libraries.json"):
                 PACKAGE.archive_bytes("retail", "0.0.0", fixture=True)
 
-    def test_historical_changelog_heading_does_not_authorize_package(self):
+    def test_only_the_first_visible_release_can_authorize_a_package(self):
         snapshots = PACKAGE.read_inventory()
-        snapshots["CHANGELOG.md"] = b"# Changelog\n\n## 1.2.4 - Current\n\n## 1.2.3 - Historical\n"
         with patch.object(PACKAGE, "read_inventory", return_value=snapshots):
-            with self.assertRaisesRegex(ValueError, "first release heading"):
-                PACKAGE.archive_bytes("retail", "1.2.3")
+            for prefix in ("", "  ", "<!--\n## 1.2.3 - Example\n-->\n", "~~~md\n## 1.2.3 - Example\n~~~\n"):
+                snapshots["CHANGELOG.md"] = (
+                    "# Changelog\n\n" + prefix + "## 1.2.4 - Current\n\n## 1.2.3 - Historical\n"
+                ).encode()
+                with self.subTest(prefix=prefix), self.assertRaisesRegex(ValueError, "first release heading"):
+                    with PACKAGE.archive_inputs(("retail", "forever"), "1.2.3"):
+                        self.fail("A hidden or historical heading authorized a package")
+            snapshots["CHANGELOG.md"] = b"# Changelog\r\n\r\n## 1.2.3 - Current\r\n\r\n## 1.2.2 - Older\r\n"
+            with PACKAGE.archive_inputs(("retail", "forever"), "1.2.3") as (archives, _):
+                for members in archives.values():
+                    self.assertEqual(members["AntraktFonts/CHANGELOG.md"], snapshots["CHANGELOG.md"])
 
     def test_duplicate_or_stateful_dependent_toc_headers_are_rejected(self):
         original = PACKAGE.safe_file

@@ -202,8 +202,11 @@ def archive_inputs(
 
     snapshots = read_inventory(root, read_source=read_source)
     if not fixture:
-        heading = re.search(r"^##[ \t]+([^\r\n]+)", snapshots["CHANGELOG.md"].decode("utf-8"), re.MULTILINE)
-        if not heading or not re.fullmatch(re.escape(version) + r"(?: - .+)?", heading[1]):
+        # Only the release directly below the title can authorize a build. Never scan
+        # past a preamble into a commented example, fenced block or older release.
+        lines = (line for line in snapshots["CHANGELOG.md"].decode("utf-8-sig").splitlines() if line.strip())
+        title, heading = next(lines, ""), next(lines, "")
+        if title != "# Changelog" or not re.fullmatch(r"##[ \t]+" + re.escape(version) + r"(?: - .+)?", heading):
             raise ValueError("Requested version must match the first release heading in CHANGELOG.md")
     tocs, members = {}, {}
     common = {MEMBER_ROOT + path: data for path, data in snapshots.items()}
