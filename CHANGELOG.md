@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.5.0 - 01-Jan-2027 — Keep your place in the font gallery
+
+Select a search result in `/antraktfonts`, then click **x** to clear the search. The gallery takes you straight to the page containing your pick. Changing filters also keeps that font in **B** whenever it matches.
+
+### Comparing fonts
+
+- Both sides now shorten long samples together so you can compare the same text and digits at large sizes. The gallery keeps the word in your chosen language whenever it fits.
+- If the font pinned as **A** lacks characters for a new language, the gallery explains what's missing and keeps the digits visible for comparison.
+- **Preview only** marks the standalone gallery. The size buttons stop at 8 and 32, and the thick outline label **A++** has more room.
+
+### Choosing a font in another addon
+
+- A click while search results are changing can no longer pin or apply a font from the previous list. Repeated clicks on **Apply** won't submit the same choice twice.
+- If another settings window can't open a comparison, your current one stays open. The picker also checks that the requested font file, size and outline actually loaded before you can apply the font.
+
+### Addon compatibility
+
+- Font searches and LibSharedMedia registration now share one internal catalog. The gallery skips a duplicate redraw when it opens. Existing font IDs, file paths and saved choices stay compatible.
+- Addons get no matches for invalid filters. If no font covers the requested text, `ResolveFont` now returns an explicit `nil`.
+- Release checks protect the original font IDs and the Antrakt UI Sans name. Both packages must match the version at the top of the changelog.
+
 ## 1.4.0 - 26-Dec-2026 — Font comparison, four new fonts and smarter language support
 
 Type `/antraktfonts` outside combat to compare two fonts without changing your settings. The collection now includes 50 fonts, plus Antrakt UI Sans for multilingual text.
