@@ -218,6 +218,8 @@ def build_contract(read_source: Callable[[str], bytes] | None = None) -> dict:
         if url.scheme != "https" or url.netloc not in hosts or url.username or url.password or url.query or url.fragment or not re.fullmatch(pattern, url.path):
             raise ValueError(f"Invalid distribution link: {service}")
     baseline = metadata("baseline/build.json")
+    if baseline["family"] in names:
+        raise ValueError("Reserved baseline font name")
     if sha(read("baseline/" + BASELINE_FILENAME)) != baseline["sha256"]:
         raise ValueError("Baseline differs from its pinned build receipt")
     contract = {

@@ -168,9 +168,23 @@ class CatalogTests(unittest.TestCase):
               self.assertRaisesRegex(ValueError, "Reserved baseline font filename")):
             GENERATOR.build_contract()
 
+    def test_collection_cannot_reuse_the_baseline_name(self):
+        source = GENERATOR.read_json("catalog/additions.json")
+        source["fonts"][0]["name"] = self.contract["baseline"]["name"]
+
+        def read(path):
+            return GENERATOR.canonical(source) if path == "catalog/additions.json" else GENERATOR.read_bytes(path)
+
+        with self.assertRaisesRegex(ValueError, "Reserved baseline font name"):
+            GENERATOR.build_contract(read)
+
     def test_original_inventory_and_declared_hashes_are_preserved(self):
         fonts = self.source["fonts"]
         self.assertEqual(len(fonts), 46)
+        # The original import receipt predates the IDs stored by addons.
+        paths = {font["id"]: font["path"] for font in fonts}
+        self.assertEqual(GENERATOR.sha(GENERATOR.canonical(paths)),
+                         "977579d044ee40b3f4cc75b67d093555fc2cd20dd49565c654907188dbb4ceff")
         self.assertEqual(sum((ROOT / font["path"]).stat().st_size for font in fonts), 68465504)
         self.assertEqual(len(self.additions), 4)
         self.assertEqual(GENERATOR.sha(GENERATOR.canonical(GENERATOR.read_json("catalog/additions.json"))),
