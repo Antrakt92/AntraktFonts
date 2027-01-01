@@ -297,7 +297,11 @@ end
 _G.AntraktFonts = { GetCatalog = function() return copy(catalog) end }
 """
     measurements = decode_metadata((read_source or read_bytes)("catalog/measurements.json"), "catalog/measurements.json")
-    provider_lua += "local _, namespace = ...\nif type(namespace) == 'table' then\n    namespace.pages = {\n"
+    provider_lua += """local _, namespace = ...
+if type(namespace) == 'table' then
+    namespace.catalog = catalog
+    namespace.pages = {
+"""
     for record in [*contract["fonts"], contract["baseline"]]:
         pages = measurements[record["sha256"]]["pages"]
         if not all(re.fullmatch(r"[0-9]{1,4}", page) and re.fullmatch(r"[0-9a-f]{64}", bits)

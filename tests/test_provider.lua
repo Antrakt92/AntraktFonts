@@ -17,11 +17,11 @@ end
 local function load(env, path)
     local chunk = assert(loadfile(path))
     setfenv(chunk, env)
-    return chunk("AntraktFonts", {})
+    return chunk("AntraktFonts", env.providerNamespace)
 end
 
 local function client(locale, missing, occupied, expectedCount)
-    local env = setmetatable({}, { __index = _G })
+    local env = setmetatable({ providerNamespace = {} }, { __index = _G })
     env._G = env
     env.getfenv = function() return env end
     env.strmatch = string.match
@@ -51,7 +51,20 @@ local function client(locale, missing, occupied, expectedCount)
         if kind == "font" then registrations = registrations + 1 end
     end)
     local previousDefault, previousGlobal = media:GetDefault("font"), media:GetGlobal("font")
+    local getter, copies = env.AntraktFonts.GetCatalog, 0
+    env.AntraktFonts.GetCatalog = function()
+        copies = copies + 1
+        return getter()
+    end
+    load(env, "AntraktFonts_Query.lua")
+    load(env, "AntraktFonts_Picker.lua")
     load(env, "AntraktFonts.lua")
+    check(copies == 0, "provider startup requested " .. copies .. " public catalog copies")
+    env.AntraktFonts.GetCatalog = getter
+    local detached = getter()
+    detached.fonts[1].id = "external-edit"
+    check(env.AntraktFonts.GetFontID(catalog.fonts[1].path) == catalog.fonts[1].id)
+    check(env.AntraktFonts.FindFonts()[1] == catalog.fonts[1].id)
     local fields = { enUS = "latin", ruRU = "cyrillic", zhCN = "hans", zhTW = "hant", koKR = "hangul" }
     local paths = media:HashTable("font")
     for _, font in ipairs(catalog.fonts) do
@@ -84,9 +97,12 @@ for _, locale in ipairs(locales) do
     client(locale[1], true, false, locale[2])
 end
 
-local withoutLibrary = setmetatable({}, { __index = _G })
+local withoutLibrary = setmetatable({ providerNamespace = {} }, { __index = _G })
 withoutLibrary._G = withoutLibrary
 load(withoutLibrary, "AntraktFonts_Catalog.lua")
+load(withoutLibrary, "AntraktFonts_Query.lua")
+load(withoutLibrary, "AntraktFonts_Picker.lua")
 load(withoutLibrary, "AntraktFonts.lua")
+check(withoutLibrary.AntraktFonts.SupportsText("hack", "123"), "queries work without a media library")
 check(#withoutLibrary.AntraktFonts.GetCatalog().fonts == 50, "metadata API does not depend on media registration")
 print("Actual shared-media provider: " .. checks .. " checks passed")

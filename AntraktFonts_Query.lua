@@ -1,7 +1,6 @@
 -- Pure queries. No frame hooks, selection writes or caches of player text.
 local _, ns = ...
-local api, pages = AntraktFonts, ns.pages
-local catalog = api.GetCatalog()
+local api, catalog, pages = AntraktFonts, ns.catalog, ns.pages
 local byID, byPath = {}, {}
 local function canRead(value)
     return (not canaccessvalue or canaccessvalue(value) == true)

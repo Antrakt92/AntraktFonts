@@ -2231,6 +2231,7 @@ end
 _G.AntraktFonts = { GetCatalog = function() return copy(catalog) end }
 local _, namespace = ...
 if type(namespace) == 'table' then
+    namespace.catalog = catalog
     namespace.pages = {
         ["dejavu-sans"] = {
             [0] = "00000000fffffffffffffffffffffff700000000ffffffffffffffffffffffff",

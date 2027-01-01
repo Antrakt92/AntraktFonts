@@ -14,10 +14,10 @@ local function band(left,right)
     return result
 end
 local function load(env,path,name,namespace)
-    local chunk=assert(loadfile(path));setfenv(chunk,env);return chunk(name or 'AntraktFonts',namespace or {})
+    local chunk=assert(loadfile(path));setfenv(chunk,env);return chunk(name or 'AntraktFonts',namespace or env.providerNamespace)
 end
 local function fixture(locale,withLibrary)
-    local env=setmetatable({},{__index=_G});env._G=env
+    local env=setmetatable({providerNamespace={}},{__index=_G});env._G=env
     env.STANDARD_TEXT_FONT='Fonts\\FRIZQT__.TTF';env.GetLocale=function()return locale end
     env.getfenv=function()return env end;env.strmatch=string.match;env.bit={band=band}
     env.securecallfunction=function(callback,...)return callback(...)end
